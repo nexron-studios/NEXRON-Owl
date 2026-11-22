@@ -88,6 +88,17 @@ class DiscoveryTests(unittest.TestCase):
         )
         self.assertEqual(accounts[1].info.email, "jonas@work.example")
 
+    def test_an_aborted_login_is_not_listed(self) -> None:
+        with TemporaryDirectory() as directory:
+            home = Path(directory)
+            _home_with_three_dirs(home)
+            # `claude /login` cancelled after the theme step: config, no account.
+            _write_json(home / ".claude-aborted" / ".claude.json", {"theme": "dark"})
+
+            accounts = discover_claude_accounts(Settings(), home)
+
+        self.assertEqual([a.info.name for a in accounts], ["gmail", "mackone"])
+
     def test_a_single_default_login_is_named_after_the_mail(self) -> None:
         with TemporaryDirectory() as directory:
             home = Path(directory)

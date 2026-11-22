@@ -52,10 +52,12 @@ def is_default_dir(directory: Path, home: Path) -> bool:
 
 
 def _has_login(directory: Path) -> bool:
-    # `.claude.json` allein genügt: Auf macOS liegt der Token im Keychain.
+    # On macOS the token sits in the Keychain, so an account in `.claude.json`
+    # counts as a login. The file alone does not: a cancelled `claude /login`
+    # leaves one behind without `oauthAccount`.
     return (directory / CREDENTIALS_FILE).is_file() or (
-        directory / GLOBAL_CONFIG_FILE
-    ).is_file()
+        _read_identity(directory / GLOBAL_CONFIG_FILE) is not None
+    )
 
 
 def candidate_dirs(configured: list[Path], home: Path) -> list[Path]:
