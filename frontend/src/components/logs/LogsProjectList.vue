@@ -3,18 +3,17 @@ import { computed } from 'vue'
 import { useI18n } from '@/composables/useI18n'
 import { brandOf } from '@/theme/brands'
 import { modelLabel } from '@/theme/models'
-import { totalOf } from '@/utils/tokens'
+import { formatCompact, totalOf } from '@/utils/tokens'
 import type { LogSummary } from '@/api/types'
 import { ChartBar, FileSearch, Inbox, LoaderCircle, TriangleAlert } from '@lucide/vue'
 
-const { summary, compact } = defineProps<{
+const { summary } = defineProps<{
   summary?: LogSummary
   loading: boolean
   error?: string
-  compact: Intl.NumberFormat
 }>()
 
-const { language, t } = useI18n()
+const { language, locale, t } = useI18n()
 
 /** Balkenlänge relativ zur größten Gruppe – ein Vergleich, keine Skala. */
 const maxTotal = computed(() =>
@@ -39,7 +38,7 @@ const maxTotal = computed(() =>
         class="flex shrink-0 items-center gap-1.5 text-[11px] font-[500] text-ink-subtle tabular-nums"
       >
         <FileSearch class="size-3 shrink-0" aria-hidden="true" />
-        {{ t('logs.files', { count: summary.scanned_files, tokens: compact.format(totalOf(summary.totals)) }) }}
+        {{ t('logs.files', { count: summary.scanned_files, tokens: formatCompact(locale, totalOf(summary.totals)) }) }}
       </p>
     </header>
 
@@ -92,7 +91,7 @@ const maxTotal = computed(() =>
             }}
           </span>
           <span class="text-[13px] font-[600] text-ink tabular-nums">{{
-            compact.format(totalOf(bucket.totals))
+            formatCompact(locale, totalOf(bucket.totals))
           }}</span>
         </div>
         <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-glass-strong">
@@ -109,7 +108,7 @@ const maxTotal = computed(() =>
             t('logs.rowMeta', {
               provider: brandOf(bucket.provider).short,
               messages: bucket.messages,
-              cache: compact.format(bucket.totals.cache_read_tokens),
+              cache: formatCompact(locale, bucket.totals.cache_read_tokens),
             })
           }}
         </p>

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from '@/composables/useI18n'
+import { formatCompact } from '@/utils/tokens'
 import type { ActivityCell } from '@/api/types'
 import { CalendarRange } from '@lucide/vue'
 
-const { cells, compact } = defineProps<{ cells: ActivityCell[]; compact: Intl.NumberFormat }>()
+const { cells } = defineProps<{ cells: ActivityCell[] }>()
 
-const { language, t } = useI18n()
+const { language, locale, t } = useI18n()
 
 const weekdays = computed(() =>
   language.value === 'en'
@@ -70,7 +71,7 @@ const rows = computed(() =>
               day: label,
               hour,
               messages: cell.messages,
-              tokens: compact.format(tokens),
+              tokens: formatCompact(locale.value, tokens),
             })
           : t('heat.emptyCell', { day: label, hour }),
       }

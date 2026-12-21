@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/composables/useI18n'
 import { modelLabel } from '@/theme/models'
-import { totalOf } from '@/utils/tokens'
+import { formatCompact, formatDecimal, totalOf } from '@/utils/tokens'
 import type { LogSummary } from '@/api/types'
 import {
   CalendarCheck,
@@ -16,13 +16,9 @@ import {
   type LucideIcon,
 } from '@lucide/vue'
 
-const { summary, compact, decimal } = defineProps<{
-  summary: LogSummary
-  compact: Intl.NumberFormat
-  decimal: Intl.NumberFormat
-}>()
+const { summary } = defineProps<{ summary: LogSummary }>()
 
-const { language, t } = useI18n()
+const { language, locale, t } = useI18n()
 
 /**
  * Acht Kennzahlen als Kachelreihe – acht Zahlen sind keine acht Balken wert.
@@ -47,40 +43,40 @@ const tiles = computed<Tile[]>(() => {
       key: 'sessions',
       icon: Layers,
       label: t('logs.sessions'),
-      value: decimal.format(data.sessions),
+      value: formatDecimal(locale.value, data.sessions),
     },
     {
       key: 'messages',
       icon: MessageSquare,
       label: t('logs.messages'),
-      value: decimal.format(data.messages),
+      value: formatDecimal(locale.value, data.messages),
     },
     {
       key: 'tokens',
       icon: Coins,
       label: t('logs.totalTokens'),
-      value: compact.format(totalOf(summary.totals)),
+      value: formatCompact(locale.value, totalOf(summary.totals)),
       hint: t('logs.cacheIncluded'),
     },
     {
       key: 'days',
       icon: CalendarCheck,
       label: t('logs.activeDays'),
-      value: decimal.format(data.active_days),
+      value: formatDecimal(locale.value, data.active_days),
       hint: t('logs.ofDays', { days }),
     },
     {
       key: 'streak',
       icon: Flame,
       label: t('logs.currentStreak'),
-      value: `${decimal.format(data.current_streak)} ${t('unit.dayShort')}`,
+      value: `${formatDecimal(locale.value, data.current_streak)} ${t('unit.dayShort')}`,
       hint: t('logs.daysInRow'),
     },
     {
       key: 'longest',
       icon: Trophy,
       label: t('logs.longestStreak'),
-      value: `${decimal.format(data.longest_streak)} ${t('unit.dayShort')}`,
+      value: `${formatDecimal(locale.value, data.longest_streak)} ${t('unit.dayShort')}`,
       hint: t('logs.inRange'),
     },
     {

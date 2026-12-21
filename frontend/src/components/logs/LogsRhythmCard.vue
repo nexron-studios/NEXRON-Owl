@@ -2,17 +2,13 @@
 import { computed } from 'vue'
 import ActivityHeatmap from '@/components/ActivityHeatmap.vue'
 import { useI18n } from '@/composables/useI18n'
-import { totalOf } from '@/utils/tokens'
+import { formatCompact, formatDecimal, totalOf } from '@/utils/tokens'
 import type { LogSummary } from '@/api/types'
 import { BookOpen, Database, Divide, Gauge } from '@lucide/vue'
 
-const { summary, compact, decimal } = defineProps<{
-  summary: LogSummary
-  compact: Intl.NumberFormat
-  decimal: Intl.NumberFormat
-}>()
+const { summary } = defineProps<{ summary: LogSummary }>()
 
-const { language, t } = useI18n()
+const { language, locale, t } = useI18n()
 
 /**
  * Der Spaßvergleich am Fuß: Millionen Token sagen niemandem etwas, „zweimal
@@ -66,9 +62,9 @@ const facts = computed(() => {
       key: 'session',
       icon: Divide,
       label: t('logs.messagesPerSession'),
-      value: decimal.format(perSession),
+      value: formatDecimal(locale.value, perSession),
     },
-    { key: 'day', icon: Gauge, label: t('logs.tokensPerDay'), value: compact.format(perDay) },
+    { key: 'day', icon: Gauge, label: t('logs.tokensPerDay'), value: formatCompact(locale.value, perDay) },
     {
       key: 'cache',
       icon: Database,
@@ -85,13 +81,13 @@ const comparison = computed(() => {
   const work = [...works.value].reverse().find((entry) => total >= entry.tokens) ?? works.value[0]
   if (!work) return null
   const factor = total / work.tokens
-  return t('logs.comparison', { factor: decimal.format(factor), work: work.name })
+  return t('logs.comparison', { factor: formatDecimal(locale.value, factor), work: work.name })
 })
 </script>
 
 <template>
   <section class="glass flex min-h-0 flex-1 flex-col gap-2.5 px-4 pt-3.5 pb-3">
-    <ActivityHeatmap :cells="summary.insights.activity" :compact />
+    <ActivityHeatmap :cells="summary.insights.activity" />
 
     <dl class="m-0 grid">
       <div

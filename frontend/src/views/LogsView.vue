@@ -14,7 +14,7 @@ import type { LogGroupBy } from '@/api/types'
 const groupBy = ref<string>('project')
 
 const { settings } = useSettings()
-const { locale, t } = useI18n()
+const { t } = useI18n()
 const { summary, loading, error, load } = useLogSummary()
 
 const groups = computed<Array<{ value: LogGroupBy; label: string }>>(() => [
@@ -28,11 +28,6 @@ const dayOptions = computed(() => [
   { value: 30, label: `30 ${t('unit.dayShort')}` },
   { value: 90, label: `90 ${t('unit.dayShort')}` },
 ])
-
-const compact = computed(
-  () => new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 }),
-)
-const decimal = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }))
 
 const reload = () => void load(settings.value.logDays, groupBy.value as LogGroupBy)
 
@@ -48,7 +43,7 @@ onMounted(reload)
       <TouchSegmented v-model="settings.logDays" :label="t('logs.range')" :options="dayOptions" />
     </div>
 
-    <LogsStatTiles v-if="summary" :summary :compact :decimal />
+    <LogsStatTiles v-if="summary" :summary />
 
     <!-- Das Raster links in fester Breite, die Aufschlüsselung nimmt den Rest:
          Die Zellen sind quadratisch und wachsen nicht mit, die Balken
@@ -59,8 +54,8 @@ onMounted(reload)
       class="grid min-h-0 flex-1 gap-3"
       :class="summary ? 'grid-cols-[minmax(19rem,23rem)_1fr]' : 'grid-cols-1'"
     >
-      <LogsRhythmCard v-if="summary" :summary :compact :decimal />
-      <LogsProjectList :summary :loading :error :compact />
+      <LogsRhythmCard v-if="summary" :summary />
+      <LogsProjectList :summary :loading :error />
     </div>
   </main>
 </template>
