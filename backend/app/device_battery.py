@@ -53,8 +53,10 @@ async def read_device_batteries() -> list[DeviceBattery]:
     batteries = []
     for device in found:
         value = _lookup(device, _BATTERY_PROPERTY)
-        if value is None:
+        percent = None if value is None else unbox_uint8(value)
+        # 255 and other values above 100 mean "unknown".
+        if percent is None or percent > 100:
             continue
         name = classic_names.get(_container_of(device)) or device.name
-        batteries.append(DeviceBattery(name=name, percent=unbox_uint8(value)))
+        batteries.append(DeviceBattery(name=name, percent=percent))
     return batteries

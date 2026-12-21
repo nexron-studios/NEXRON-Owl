@@ -31,6 +31,6 @@ export const airpodsViewOf = (
 export const isLow = (percent: number): boolean =>
   percent <= LOW_BATTERY_PERCENT;
 
-/** The phone Windows reports a battery for; other devices stay in the battery widget. */
+/** The iPhone among the devices Windows reports a battery for; a mouse must never pass for it. */
 export const phoneOf = (devices: DeviceBattery[]): DeviceBattery | undefined =>
-  devices.find((device) => /iphone/i.test(device.name)) ?? devices[0];
+  devices.find((device) => /iphone/i.test(device.name));

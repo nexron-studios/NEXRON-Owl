@@ -39,10 +39,11 @@ export const useBatteries = () => {
       isLoaded.value = true;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      failedPolls += 1;
-      if (failedPolls >= MAX_FAILED_POLLS) batteries.value = undefined;
-      isLoaded.value = true;
       console.warn("batteries.load_failed", { error });
+      failedPolls += 1;
+      if (failedPolls < MAX_FAILED_POLLS) return;
+      batteries.value = undefined;
+      isLoaded.value = true;
     } finally {
       controller = undefined;
     }

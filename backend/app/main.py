@@ -74,8 +74,8 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
-        batteries.stop()
         await poller.stop()
+        batteries.stop()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime, timedelta, timezone
 import json
 from types import SimpleNamespace
 
@@ -108,3 +109,48 @@ def test_broken_config_still_lists_devices(service: BatteryService) -> None:
 
     assert response.airpods.status == "invalid_config"
     assert [device.name for device in response.devices] == ["iPhone", "MX KEYS S"]
+
+
+def test_a_silent_pod_drops_while_the_other_keeps_reporting(service: BatteryService, monkeypatch) -> None:
+    service.start()
+    clock = [datetime(2026, 12, 22, 10, 0, tzinfo=timezone.utc)]
+    monkeypatch.setattr(batteries, "now", lambda: clock[0])
+    service._watcher.handler(None, advert([0, 80, 75, 0x7F], OWN_ADDRESS))
+    clock[0] += timedelta(minutes=3)
+    # Only the primary pod (left, status 0x60 has the left-primary bit) reports now.
+    service._watcher.handler(None, advert([0, 79, 0x7F, 0x7F], OWN_ADDRESS))
+
+    response = asyncio.run(service.current())
+
+    assert response.airpods.left.percent == 79
+    assert response.airpods.right is None
+
+
+def test_closed_case_keeps_every_last_value(service: BatteryService, monkeypatch) -> None:
+    service.start()
+    clock = [datetime(2026, 12, 22, 10, 0, tzinfo=timezone.utc)]
+    monkeypatch.setattr(batteries, "now", lambda: clock[0])
+    service._watcher.handler(None, advert([0, 80, 75, 50], OWN_ADDRESS))
+    clock[0] += timedelta(minutes=10)
+
+    reading = asyncio.run(service.current()).airpods
+
+    assert (reading.left.percent, reading.right.percent, reading.case.percent) == (80, 75, 50)
+
+
+def test_no_restart_after_stop(service: BatteryService) -> None:
+    service.start()
+    service.stop()
+
+    asyncio.run(service.current())
+
+    assert service._watcher.status == "stopped"
+
+
+def test_demo_reading_is_fresh(tmp_path) -> None:
+    service = BatteryService(Settings(demo_mode=True, airpods_config_path=tmp_path / "none.json"))
+
+    reading = asyncio.run(service.current()).airpods
+
+    assert reading.status == "seen"
+    assert reading.last_seen_at is not None

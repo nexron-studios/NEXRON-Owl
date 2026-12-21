@@ -46,4 +46,8 @@ describe("phoneOf", () => {
 
     expect(phoneOf(devices)).toEqual({ name: "Jonas iPhone", percent: 87 });
   });
+
+  it("should leave the phone ring empty when no iPhone is paired", () => {
+    expect(phoneOf([{ name: "MX Master 3", percent: 40 }])).toBeUndefined();
+  });
 });
