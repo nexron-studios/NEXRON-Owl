@@ -5,7 +5,14 @@ from datetime import timedelta
 
 import httpx
 
-from ..models import AccountInfo, ProviderId, ProviderUsage, UsageWindow, scope_key
+from ..models import (
+    AccountInfo,
+    PlanTier,
+    ProviderId,
+    ProviderUsage,
+    UsageWindow,
+    scope_key,
+)
 from ..normalize import clamp_percent, now
 
 
@@ -25,12 +32,14 @@ class DemoProvider:
         plan: str,
         account: AccountInfo | None = None,
         offset: float = 0.0,
+        tier: PlanTier | None = None,
     ) -> None:
         self.id = provider_id
         self.name = name
         self.account = account
         self.key = scope_key(provider_id, account.id if account else None)
         self._plan = plan
+        self._tier = tier
         self._offset = offset
 
     async def fetch(self, client: httpx.AsyncClient) -> ProviderUsage:
@@ -45,6 +54,7 @@ class DemoProvider:
             id=self.id,
             name=self.name,
             plan=self._plan,
+            tier=self._tier,
             source="demo",
             status="ok",
             message="Simulierte Werte – keine echten Kontingente.",

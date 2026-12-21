@@ -15,7 +15,7 @@ def _poller() -> UsagePoller:
     # Demo-Modus, damit kein Anbieter im Netz gefragt wird, und ein Intervall,
     # das waehrend des Tests garantiert nicht dazwischenfunkt.
     return UsagePoller(
-        Settings(demo_mode=True, history_enabled=False, poll_interval_seconds=3600)
+        Settings(demo_mode=True, poll_interval_seconds=3600)
     )
 
 

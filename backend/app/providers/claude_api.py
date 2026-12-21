@@ -14,7 +14,7 @@ from ..claude_accounts import (
 )
 from ..config import Settings
 from ..credentials import Credential, CredentialError, load_claude_credential
-from ..models import ProviderUsage, scope_key
+from ..models import PlanTier, ProviderUsage, scope_key
 from ..normalize import now, redact
 from .base import (
     build_error,
@@ -57,6 +57,23 @@ _PLAN_LABELS = {
     "enterprise": "Enterprise",
     "free": "Free",
 }
+
+
+def tier_of(plan: str | None, rate_limit_tier: object) -> PlanTier | None:
+    """Maps ``subscriptionType`` and ``rateLimitTier`` to the plan size.
+
+    Seen values: ``default_claude_ai`` (Pro), ``default_claude_max_5x``,
+    ``default_claude_max_20x``. An unknown Max tier stays ``None`` rather than
+    guessing a quota that may be four times off.
+    """
+    tier = rate_limit_tier.lower() if isinstance(rate_limit_tier, str) else ""
+    if "max_20x" in tier:
+        return "max20"
+    if "max_5x" in tier:
+        return "max5"
+    if (plan or "").lower() == "pro":
+        return "pro"
+    return None
 
 
 class ClaudeProvider:
@@ -120,6 +137,7 @@ class ClaudeProvider:
             return build_error(self.id, self.name, exc.kind, str(exc))
 
         plan = _PLAN_LABELS.get((credential.plan or "").lower(), credential.plan)
+        tier = tier_of(credential.plan, credential.extras.get("rate_limit_tier"))
 
         if credential.is_expired:
             return build_error(
@@ -128,6 +146,7 @@ class ClaudeProvider:
                 "auth_expired",
                 "Token abgelaufen. Die CLI erneuert ihn beim nächsten Start.",
                 plan=plan,
+                tier=tier,
             )
 
         try:
@@ -141,11 +160,18 @@ class ClaudeProvider:
             )
         except httpx.TimeoutException:
             return build_error(
-                self.id, self.name, "unreachable", "Zeitüberschreitung.", plan=plan
+                self.id,
+                self.name,
+                "unreachable",
+                "Zeitüberschreitung.",
+                plan=plan,
+                tier=tier,
             )
         except httpx.HTTPError as exc:
             message = redact(str(exc) or exc.__class__.__name__, credential.access_token)
-            return build_error(self.id, self.name, "unreachable", message, plan=plan)
+            return build_error(
+                self.id, self.name, "unreachable", message, plan=plan, tier=tier
+            )
 
         if response.status_code != 200:
             status, message = status_from_http(
@@ -158,6 +184,7 @@ class ClaudeProvider:
                 status,
                 message,
                 plan=plan,
+                tier=tier,
                 retry_after_seconds=parse_retry_after(response),
             )
 
@@ -170,6 +197,7 @@ class ClaudeProvider:
                 "unexpected_shape",
                 "Antwort war kein JSON.",
                 plan=plan,
+                tier=tier,
             )
 
         block = unwrap_payload(payload, ("rate_limits", "usage", "limits", "data"))
@@ -180,6 +208,7 @@ class ClaudeProvider:
                 "unexpected_shape",
                 "Unbekanntes Antwortformat.",
                 plan=plan,
+                tier=tier,
             )
 
         windows = windows_from_mapping(
@@ -199,6 +228,7 @@ class ClaudeProvider:
                 "unexpected_shape",
                 "Keine Limitfenster in der Antwort – Format hat sich geändert.",
                 plan=plan,
+                tier=tier,
             )
 
         named = [window for window in windows if window.key in _DISPLAY_KEYS]
@@ -219,6 +249,7 @@ class ClaudeProvider:
             id=self.id,
             name=self.name,
             plan=plan,
+            tier=tier,
             windows=windows,
             source="api",
             status="ok",

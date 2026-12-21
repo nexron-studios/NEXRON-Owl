@@ -77,7 +77,7 @@ async def _drain(poller: UsagePoller) -> None:
 
 class RenewalSchedulingTests(unittest.IsolatedAsyncioTestCase):
     def _poller(self, stub: _StubRefresher) -> UsagePoller:
-        poller = UsagePoller(Settings(history_enabled=False), accounts=[ACCOUNT])
+        poller = UsagePoller(Settings(), accounts=[ACCOUNT])
         poller._refresher = stub  # type: ignore[assignment]
         return poller
 
@@ -127,7 +127,7 @@ class RenewalSchedulingTests(unittest.IsolatedAsyncioTestCase):
 class CliRefresherTests(unittest.TestCase):
     def test_cooldown_blocks_the_second_attempt(self) -> None:
         refresher = CliRefresher(
-            Settings(history_enabled=False, cli_refresh_min_interval_seconds=300)
+            Settings(cli_refresh_min_interval_seconds=300)
         )
 
         self.assertTrue(refresher.may_attempt("claude"))
@@ -137,7 +137,7 @@ class CliRefresherTests(unittest.TestCase):
 
     def test_attempt_is_allowed_again_after_the_cooldown(self) -> None:
         refresher = CliRefresher(
-            Settings(history_enabled=False, cli_refresh_min_interval_seconds=300)
+            Settings(cli_refresh_min_interval_seconds=300)
         )
         refresher._last_attempt_at["claude"] = now() - timedelta(seconds=301)
 
@@ -146,7 +146,7 @@ class CliRefresherTests(unittest.TestCase):
     def test_provider_without_a_command_is_never_attempted(self) -> None:
         # Codex ist bewusst unbelegt, solange ungeklärt ist, ob die Konsole dort
         # überhaupt erneuert.
-        refresher = CliRefresher(Settings(history_enabled=False))
+        refresher = CliRefresher(Settings())
 
         self.assertFalse(refresher.may_attempt("codex"))
 

@@ -13,9 +13,10 @@ from .api import router
 from .claude_accounts import discover_claude_accounts
 from .config import Settings, get_settings
 from .logs import LogStore
+from .media import MediaService
 from .poller import UsagePoller
 from .service_status import ServiceStatusService
-from .storage import SnapshotStore
+from .system_stats import SystemStatsService
 from .weather import WeatherService
 
 logger = logging.getLogger(__name__)
@@ -40,16 +41,6 @@ async def lifespan(app: FastAPI):
             settings.host,
         )
 
-    store: SnapshotStore | None = None
-    if settings.history_enabled:
-        store = SnapshotStore(settings.database_path, settings.history_retention_days)
-        try:
-            store.connect()
-        except Exception:
-            logger.exception("SQLite nicht verfügbar – Historie bleibt aus")
-            store = None
-    app.state.store = store
-
     # Einmal beim Start: Ein neu angelegter Login erscheint nach einem Neustart.
     accounts = [] if settings.demo_mode else discover_claude_accounts(settings)
     app.state.claude_accounts = accounts
@@ -61,25 +52,24 @@ async def lifespan(app: FastAPI):
     app.state.logs = LogStore(settings, accounts)
     app.state.weather = WeatherService(settings)
     app.state.service_status = ServiceStatusService(settings)
+    app.state.system_stats = SystemStatsService()
+    app.state.media = MediaService()
 
-    poller = UsagePoller(settings, store, accounts)
+    poller = UsagePoller(settings, accounts)
     app.state.poller = poller
     await poller.start()
 
     logger.info(
-        "Bereit auf http://%s:%d (Demo-Modus: %s, Historie: %s)",
+        "Bereit auf http://%s:%d (Demo-Modus: %s)",
         settings.host,
         settings.port,
         "an" if settings.demo_mode else "aus",
-        "an" if store else "aus",
     )
 
     try:
         yield
     finally:
         await poller.stop()
-        if store is not None:
-            store.close()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

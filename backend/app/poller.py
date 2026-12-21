@@ -14,7 +14,6 @@ from .config import Settings
 from .models import AccountInfo, ProviderUsage, UsageResponse
 from .normalize import now
 from .providers import ClaudeProvider, CodexProvider, DemoProvider, Provider, build_error
-from .storage import SnapshotStore
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +74,7 @@ def build_providers(settings: Settings, accounts: list[ClaudeAccount]) -> list[P
                 "Claude Code",
                 "Max",
                 AccountInfo(id="demo-private", name="privat", email="privat@example.com"),
+                tier="max20",
             ),
             DemoProvider(
                 "claude",
@@ -82,6 +82,7 @@ def build_providers(settings: Settings, accounts: list[ClaudeAccount]) -> list[P
                 "Pro",
                 AccountInfo(id="demo-work", name="arbeit", email="arbeit@example.com"),
                 offset=0.9,
+                tier="pro",
             ),
             DemoProvider("codex", "Codex", "Plus", offset=1.7),
         ]
@@ -104,11 +105,9 @@ class UsagePoller:
     def __init__(
         self,
         settings: Settings,
-        store: SnapshotStore | None = None,
         accounts: list[ClaudeAccount] | None = None,
     ) -> None:
         self._settings = settings
-        self._store = store
         self._accounts = (
             discover_claude_accounts(settings) if accounts is None else accounts
         )
@@ -127,7 +126,6 @@ class UsagePoller:
         self._renewals: set[asyncio.Task[None]] = set()
         self._last_success_at: datetime | None = None
         self._last_error: str | None = None
-        self._last_prune_at: datetime | None = None
         #: Letzter geglückter Abruf je Anbieter – überbrückt Aussetzer.
         self._last_good: dict[str, ProviderUsage] = {}
         #: Bis dahin wird ein gedrosselter Anbieter gar nicht erst gefragt.
@@ -143,7 +141,6 @@ class UsagePoller:
             headers={"User-Agent": _USER_AGENT},
             follow_redirects=True,
         )
-        self._restore_last_good()
         await self.refresh(force=True)
         self._task = asyncio.create_task(self._loop(), name="usage-poller")
 
@@ -166,47 +163,6 @@ class UsagePoller:
         if self._client is not None:
             await self._client.aclose()
             self._client = None
-
-    def _restore_last_good(self) -> None:
-        """Holt den letzten gespeicherten Stand als Überbrückung zurück.
-
-        Ohne das steht nach jedem Neustart wieder eine leere Kachel da, bis
-        der erste Poll glückt – und gerade während einer Drosselung dauert
-        das mehrere Minuten.
-        """
-        store = self._store
-        if store is None or not store.is_open:
-            return
-
-        try:
-            if self._accounts and not self._settings.demo_mode:
-                adopted = store.adopt_legacy("claude", self._accounts[0].info.id)
-                if adopted:
-                    logger.info(
-                        "%d ältere Messpunkte dem Login %s zugeordnet",
-                        adopted,
-                        self._accounts[0].info.name,
-                    )
-            # Der letzte echte Messwert bleibt als klar markierter Altstand
-            # nützlicher als eine leere Kachel, auch wenn er lange zurückliegt.
-            restored = store.latest_per_provider()
-        except Exception:  # pragma: no cover - Start darf daran nie scheitern
-            logger.exception("Letzter Stand konnte nicht geladen werden")
-            return
-
-        # Nur Logins, die es noch gibt – und mit ihrem aktuellen Namen statt
-        # der bloßen ID aus der Datenbank.
-        by_key = {provider.key: provider for provider in self._providers}
-        for entry in restored:
-            provider = by_key.get(entry.key)
-            if provider is None:
-                continue
-            self._last_good[entry.key] = self._own(provider, entry)
-        if self._last_good:
-            logger.info(
-                "Letzter Stand für %s wiederhergestellt",
-                ", ".join(_display_name(entry) for entry in self._last_good.values()),
-            )
 
     def _credential_stamp(self) -> tuple[float | None, ...]:
         """Änderungszeiten der Claude-Credentials, sofern es sie als Datei gibt.
@@ -313,8 +269,6 @@ class UsagePoller:
             )
             self._last_success_at = moment
             self._last_error = _describe_trouble(results)
-
-            self._persist(moment, results)
             self._publish()
 
         # Erst außerhalb des Locks: Der Anstoß fragt den Anbieter danach selbst
@@ -474,21 +428,7 @@ class UsagePoller:
             update={"generated_at": moment, "providers": providers}
         )
         self._last_error = _describe_trouble(providers)
-        self._persist(moment, [result])
         self._publish()
-
-    def _persist(self, moment: datetime, results: list[ProviderUsage]) -> None:
-        store = self._store
-        if store is None or not store.is_open:
-            return
-
-        store.record(moment, results)
-
-        if self._last_prune_at is None or moment - self._last_prune_at > timedelta(days=1):
-            removed = store.prune()
-            self._last_prune_at = moment
-            if removed:
-                logger.info("%d alte Snapshots entfernt", removed)
 
     # --- Status -----------------------------------------------------------
 

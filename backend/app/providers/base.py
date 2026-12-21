@@ -10,6 +10,7 @@ from ..models import (
     AccountInfo,
     ProviderId,
     ProviderStatus,
+    PlanTier,
     ProviderUsage,
     SourceKind,
     UsageWindow,
@@ -39,6 +40,7 @@ def build_error(
     message: str,
     *,
     plan: str | None = None,
+    tier: PlanTier | None = None,
     source: SourceKind = "none",
     retry_after_seconds: float | None = None,
 ) -> ProviderUsage:
@@ -46,6 +48,7 @@ def build_error(
         id=provider_id,
         name=name,
         plan=plan,
+        tier=tier,
         windows=[],
         source=source,
         status=status,

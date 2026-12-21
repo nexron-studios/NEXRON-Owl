@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -10,9 +9,8 @@ from tempfile import TemporaryDirectory
 from app.claude_accounts import ClaudeAccount, discover_claude_accounts
 from app.config import Settings
 from app.logs import LogStore
-from app.models import AccountInfo, ProviderUsage, UsageWindow
+from app.models import AccountInfo
 from app.providers.claude_api import ClaudeProvider
-from app.storage import SnapshotStore
 
 PRIVATE = "uuid-private"
 WORK = "uuid-work"
@@ -51,27 +49,6 @@ def _home_with_three_dirs(home: Path) -> None:
     _identity(home / ".claude-mackone" / ".claude.json", WORK, "jonas@work.example")
     # Ein fremdes Tool mit ähnlichem Namen, ohne Login.
     (home / ".claude-server-commander").mkdir()
-
-
-def _usage(account: str, used: float) -> ProviderUsage:
-    return ProviderUsage(
-        id="claude",
-        name="Claude Code",
-        account=AccountInfo(id=account, name=account),
-        windows=[
-            UsageWindow(
-                key="five_hour",
-                label="5 Stunden",
-                used_percent=used,
-                remaining_percent=100 - used,
-                window_minutes=300,
-                primary=True,
-            )
-        ],
-        source="api",
-        status="ok",
-        fetched_at=datetime.now(timezone.utc),
-    )
 
 
 class DiscoveryTests(unittest.TestCase):
@@ -129,63 +106,6 @@ class CredentialChoiceTests(unittest.TestCase):
                 provider.refresh_env,
                 {"CLAUDE_CONFIG_DIR": str(home / ".claude-gmail")},
             )
-
-
-class StorageTests(unittest.TestCase):
-    def test_two_accounts_polled_at_once_keep_both_rows(self) -> None:
-        moment = datetime.now(timezone.utc)
-        with TemporaryDirectory() as directory:
-            store = SnapshotStore(Path(directory) / "usage.sqlite")
-            store.connect()
-            try:
-                store.record(moment, [_usage(PRIVATE, 10), _usage(WORK, 70)])
-                series = store.history(hours=1)
-            finally:
-                store.close()
-
-        self.assertEqual(
-            sorted((entry.account, entry.points[0].used_percent) for entry in series),
-            [(PRIVATE, 10), (WORK, 70)],
-        )
-
-    def test_rows_from_before_accounts_go_to_the_default_login(self) -> None:
-        stamp = datetime.now(timezone.utc).isoformat()
-        with TemporaryDirectory() as directory:
-            path = Path(directory) / "usage.sqlite"
-            legacy = sqlite3.connect(path)
-            legacy.executescript(
-                """
-                CREATE TABLE snapshots (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    captured_at TEXT NOT NULL, provider TEXT NOT NULL,
-                    window_key TEXT NOT NULL, label TEXT NOT NULL,
-                    used_percent REAL NOT NULL, resets_at TEXT,
-                    source TEXT NOT NULL,
-                    UNIQUE(captured_at, provider, window_key)
-                );
-                """
-            )
-            legacy.executemany(
-                "INSERT INTO snapshots (captured_at, provider, window_key, label,"
-                " used_percent, source) VALUES (?, ?, 'five_hour', '5 Stunden', ?, 'api')",
-                [(stamp, "claude", 42), (stamp, "codex", 7)],
-            )
-            legacy.commit()
-            legacy.close()
-
-            store = SnapshotStore(path)
-            store.connect()
-            try:
-                adopted = store.adopt_legacy("claude", PRIVATE)
-                series = store.history(hours=1)
-            finally:
-                store.close()
-
-        self.assertEqual(adopted, 1)
-        self.assertEqual(
-            sorted((entry.provider, entry.account) for entry in series),
-            [("claude", PRIVATE), ("codex", "")],
-        )
 
 
 class LogExcludeTests(unittest.TestCase):

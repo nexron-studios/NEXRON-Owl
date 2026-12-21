@@ -2,29 +2,30 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
-from datetime import timedelta
 from typing import Annotated, Literal
 
 import anyio.to_thread
 from fastapi import APIRouter, Query, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 
 from . import __version__
 from .claude_accounts import ClaudeAccount
 from .config import Settings
 from .logs import LogStore
+from .media import MediaService
 from .models import (
     HealthResponse,
-    HistoryResponse,
     LogSummary,
+    MediaControlRequest,
+    MediaResponse,
     ServiceStatusResponse,
+    SystemStats,
     UsageResponse,
     WeatherReport,
 )
-from .normalize import now
 from .poller import UsagePoller
 from .service_status import ServiceStatusService
-from .storage import SnapshotStore
+from .system_stats import SystemStatsService
 from .weather import WeatherService
 
 router = APIRouter(prefix="/api")
@@ -98,17 +99,6 @@ async def stream_usage(request: Request) -> StreamingResponse:
     )
 
 
-@router.get("/history", response_model=HistoryResponse, summary="Verlauf aus SQLite")
-async def read_history(
-    request: Request,
-    hours: Annotated[int, Query(ge=1, le=24 * 90)] = 24,
-    provider: Annotated[Literal["claude", "codex"] | None, Query()] = None,
-) -> HistoryResponse:
-    store: SnapshotStore | None = request.app.state.store
-    series = store.history(hours=hours, provider=provider) if store else []
-    return HistoryResponse(since=now() - timedelta(hours=hours), series=series)
-
-
 @router.get("/logs/summary", response_model=LogSummary, summary="Verbrauch aus JSONL-Logs")
 async def read_log_summary(
     request: Request,
@@ -160,6 +150,42 @@ async def read_service_status(request: Request) -> ServiceStatusResponse:
     return ServiceStatusResponse(providers=await service.statuses())
 
 
+@router.get("/system", response_model=SystemStats, summary="CPU, GPU and memory load")
+async def read_system(request: Request) -> SystemStats:
+    service: SystemStatsService = request.app.state.system_stats
+    return await service.stats()
+
+
+@router.get("/media", response_model=MediaResponse, summary="What is playing")
+async def read_media(request: Request) -> MediaResponse:
+    """``session`` is ``null`` when nothing plays or the platform has no media controls."""
+    service: MediaService = request.app.state.media
+    return await service.current()
+
+
+@router.get(
+    "/media/cover",
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}, "image/png": {}}}, 404: {}},
+    summary="Cover of what is playing",
+)
+async def read_media_cover(
+    request: Request,
+    v: Annotated[str | None, Query(description="Cache-busting `cover_version`")] = None,
+) -> Response:
+    service: MediaService = request.app.state.media
+    cover = await service.cover()
+    return Response(
+        cover.data, media_type=cover.content_type, headers={"Cache-Control": "no-store"}
+    )
+
+
+@router.post("/media/control", response_model=MediaResponse, summary="Control playback")
+async def control_media(request: Request, body: MediaControlRequest) -> MediaResponse:
+    service: MediaService = request.app.state.media
+    return await service.control(body.action)
+
+
 @router.get("/health", response_model=HealthResponse, summary="Dienststatus")
 async def read_health(request: Request) -> HealthResponse:
     settings = _settings(request)
@@ -171,7 +197,6 @@ async def read_health(request: Request) -> HealthResponse:
         version=__version__,
         demo_mode=settings.demo_mode,
         loopback_only=settings.binds_loopback_only,
-        history_enabled=bool(request.app.state.store),
         last_poll_at=poller.last_poll_at,
         last_poll_error=poller.last_error,
         sources={

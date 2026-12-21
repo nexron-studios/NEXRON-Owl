@@ -100,7 +100,7 @@ if (-not (Test-Path $python)) {
 # Eine teilweise angelegte oder kopierte venv kann zwar einen Python-Interpreter
 # enthalten, aber trotzdem keine Projektpakete. Darum nicht nur die Existenz des
 # Interpreters pruefen, sondern die benoetigten Laufzeitmodule wirklich importieren.
-& $python -c 'import fastapi, uvicorn, httpx, pydantic, pydantic_settings' 2>$null
+& $python -c 'import fastapi, uvicorn, httpx, pydantic, pydantic_settings, psutil, winrt.windows.media.control' 2>$null
 $backendReady = $LASTEXITCODE -eq 0
 
 if (-not $backendReady) {
@@ -112,7 +112,7 @@ if (-not $backendReady) {
     & $python -m pip install -r $requirements --quiet
     if ($LASTEXITCODE -ne 0) { throw 'Backend-Pakete konnten nicht installiert werden.' }
 
-    & $python -c 'import fastapi, uvicorn, httpx, pydantic, pydantic_settings'
+    & $python -c 'import fastapi, uvicorn, httpx, pydantic, pydantic_settings, psutil, winrt.windows.media.control'
     if ($LASTEXITCODE -ne 0) { throw 'Backend-Pakete sind nach der Installation nicht importierbar.' }
 }
 

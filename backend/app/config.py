@@ -120,11 +120,6 @@ class Settings(BaseSettings):
     codex_status_history_url: str = "https://status.openai.com/api/v2/incidents.json"
     service_status_ttl_seconds: int = 60
 
-    # --- Persistenz -------------------------------------------------------
-    database_path: Path = BACKEND_ROOT / "data" / "usage.sqlite"
-    history_enabled: bool = True
-    history_retention_days: int = 90
-
     # --- Statisches Frontend ---------------------------------------------
     frontend_dist: Path = REPO_ROOT / "frontend" / "dist"
 

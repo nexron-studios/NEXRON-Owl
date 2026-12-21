@@ -128,11 +128,7 @@ def _short_name(dirs: list[Path], email: str | None) -> str:
 def discover_claude_accounts(
     settings: Settings, home: Path | None = None
 ) -> list[ClaudeAccount]:
-    """Ein Eintrag je Account, der Standardlogin zuerst.
-
-    Der erste Eintrag erbt auch den Verlauf aus der Zeit vor der
-    Mehr-Account-Unterstützung (siehe ``SnapshotStore.adopt_legacy``).
-    """
+    """Ein Eintrag je Account, der Standardlogin zuerst."""
     home = home or Path.home()
     grouped: dict[str, tuple[str | None, list[Path]]] = {}
 

@@ -1,0 +1,249 @@
+"""Now playing and playback control through Windows' media transport controls.
+
+Every media app that shows up in the Windows volume flyout (the Spotify
+desktop app included) publishes a session there. Reading it needs no Spotify
+account or API key. Off Windows, or when the WinRT wheels are missing, the
+service reports that nothing is playing.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+from fastapi import HTTPException
+
+from .models import MediaAction, MediaResponse, MediaSession, PlaybackStatus
+from .normalize import now
+
+try:
+    from winrt.windows.media.control import (
+        GlobalSystemMediaTransportControlsSession as WinSession,
+        GlobalSystemMediaTransportControlsSessionManager as WinSessionManager,
+    )
+    from winrt.windows.storage.streams import Buffer, InputStreamOptions
+except ImportError:  # not Windows, or the winrt wheels are not installed
+    WinSessionManager = None
+
+logger = logging.getLogger(__name__)
+
+#: A polling frontend asks about once a second; WinRT does not need to be
+#: asked more often than that.
+SNAPSHOT_TTL_SECONDS = 1.0
+
+#: Spotify applies a command asynchronously; reading right away returns the
+#: state from before the click.
+CONTROL_SETTLE_SECONDS = 0.25
+
+COVER_VERSION_LENGTH = 12
+
+# GlobalSystemMediaTransportControlsSessionPlaybackStatus values.
+_PLAYBACK_CHANGING = 2
+_PLAYBACK_PLAYING = 4
+_PLAYBACK_PAUSED = 5
+
+#: WinRT's zero DateTime (1601-01-01) means "never updated".
+_EARLIEST_REAL_UPDATE = datetime(2000, 1, 1, tzinfo=timezone.utc)
+
+#: Known apps whose ids do not reduce to a readable name.
+_KNOWN_APPS = {"spotify": "Spotify"}
+
+
+def app_name_from_id(app_id: str) -> str:
+    """``Spotify.exe`` or ``SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify`` -> ``Spotify``."""
+    lowered = app_id.lower()
+    for marker, name in _KNOWN_APPS.items():
+        if marker in lowered:
+            return name
+
+    # Packaged apps: `<Publisher>.<Name>_<hash>!<AppId>`; desktop apps: an exe
+    # name or path.
+    base = app_id.split("!", 1)[0].split("_", 1)[0].rsplit("\\", 1)[-1]
+    if base.lower().endswith(".exe"):
+        base = base[: -len(".exe")]
+    base = base.rsplit(".", 1)[-1]
+    return base[:1].upper() + base[1:] if base else app_id
+
+
+def status_from_playback(code: int) -> PlaybackStatus:
+    if code == _PLAYBACK_PAUSED:
+        return "paused"
+    # "Changing" is the moment between two tracks while playback goes on.
+    if code in (_PLAYBACK_PLAYING, _PLAYBACK_CHANGING):
+        return "playing"
+    return "stopped"
+
+
+def timeline_seconds(
+    start: timedelta, end: timedelta, position: timedelta
+) -> tuple[float | None, float | None]:
+    """``(position, duration)`` in seconds; both ``None`` without a timeline."""
+    duration = (end - start).total_seconds()
+    if duration <= 0:
+        return None, None
+    offset = (position - start).total_seconds()
+    return min(max(offset, 0.0), duration), duration
+
+
+def position_updated_at(updated: datetime) -> datetime | None:
+    return updated if updated > _EARLIEST_REAL_UPDATE else None
+
+
+def image_content_type(data: bytes, declared: str) -> str:
+    """The stream's declared type is sometimes empty, the magic bytes never are."""
+    if data.startswith(b"\x89PNG"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8"):
+        return "image/jpeg"
+    return declared or "application/octet-stream"
+
+
+def pick_session_index(app_ids: list[str], current_id: str | None) -> int | None:
+    """Spotify first, then the session Windows calls current, then any."""
+    for index, app_id in enumerate(app_ids):
+        if "spotify" in app_id.lower():
+            return index
+    if current_id in app_ids:
+        return app_ids.index(current_id)
+    return 0 if app_ids else None
+
+
+@dataclass(frozen=True)
+class Cover:
+    data: bytes
+    content_type: str
+
+
+@dataclass(frozen=True)
+class _Snapshot:
+    response: MediaResponse
+    cover: Cover | None
+    taken_at: datetime
+
+
+class MediaService:
+    """Reads the preferred media session and forwards control commands."""
+
+    def __init__(self) -> None:
+        self._manager: WinSessionManager | None = None
+        self._lock = asyncio.Lock()
+        self._snapshot: _Snapshot | None = None
+
+    async def current(self) -> MediaResponse:
+        return (await self._fresh_snapshot()).response
+
+    async def cover(self) -> Cover:
+        cover = (await self._fresh_snapshot()).cover
+        if cover is None:
+            raise HTTPException(status_code=404, detail="No cover for the current media")
+        return cover
+
+    async def control(self, action: MediaAction) -> MediaResponse:
+        session = await self._session()
+        if session is None:
+            raise HTTPException(status_code=409, detail="No media session to control")
+
+        try:
+            await self._send(session, action)
+        except OSError as exc:
+            logger.warning("media.control_failed: %s (%s)", action, exc)
+
+        await asyncio.sleep(CONTROL_SETTLE_SECONDS)
+        self._snapshot = None
+        return await self.current()
+
+    async def _fresh_snapshot(self) -> _Snapshot:
+        async with self._lock:
+            snapshot = self._snapshot
+            if snapshot is None or _age(snapshot.taken_at) >= SNAPSHOT_TTL_SECONDS:
+                snapshot = await self._take_snapshot()
+                self._snapshot = snapshot
+            return snapshot
+
+    async def _take_snapshot(self) -> _Snapshot:
+        empty = _Snapshot(MediaResponse(session=None), None, now())
+        try:
+            session = await self._session()
+            if session is None:
+                return empty
+            return await self._read(session)
+        except OSError as exc:
+            # A session can close between listing and reading it.
+            logger.warning("media.read_failed: %s", exc)
+            return empty
+
+    async def _session(self) -> WinSession | None:
+        if WinSessionManager is None:
+            return None
+        if self._manager is None:
+            self._manager = await WinSessionManager.request_async()
+
+        sessions = list(self._manager.get_sessions())
+        current = self._manager.get_current_session()
+        index = pick_session_index(
+            [session.source_app_user_model_id for session in sessions],
+            current.source_app_user_model_id if current else None,
+        )
+        return None if index is None else sessions[index]
+
+    async def _read(self, session: WinSession) -> _Snapshot:
+        properties = await session.try_get_media_properties_async()
+        playback = session.get_playback_info()
+        timeline = session.get_timeline_properties()
+        position, duration = timeline_seconds(
+            timeline.start_time, timeline.end_time, timeline.position
+        )
+        # The cover is read on every refresh: Spotify swaps the thumbnail a
+        # moment after the title, so hashing the bytes is the only version
+        # that changes when the picture does.
+        cover = await _read_cover(properties.thumbnail) if properties.thumbnail else None
+        app_id = session.source_app_user_model_id
+
+        media = MediaSession(
+            app_id=app_id,
+            app_name=app_name_from_id(app_id),
+            title=properties.title or "",
+            artist=properties.artist or "",
+            album=properties.album_title or None,
+            status=status_from_playback(int(playback.playback_status)),
+            position_seconds=position,
+            duration_seconds=duration,
+            position_updated_at=position_updated_at(timeline.last_updated_time)
+            if duration is not None
+            else None,
+            shuffle=playback.is_shuffle_active,
+            cover_version=hashlib.sha1(cover.data).hexdigest()[:COVER_VERSION_LENGTH]
+            if cover
+            else None,
+        )
+        return _Snapshot(MediaResponse(session=media), cover, now())
+
+    @staticmethod
+    async def _send(session: WinSession, action: MediaAction) -> None:
+        match action:
+            case "play_pause":
+                await session.try_toggle_play_pause_async()
+            case "next":
+                await session.try_skip_next_async()
+            case "previous":
+                await session.try_skip_previous_async()
+            case "toggle_shuffle":
+                is_active = bool(session.get_playback_info().is_shuffle_active)
+                await session.try_change_shuffle_active_async(not is_active)
+
+
+def _age(moment: datetime) -> float:
+    return (now() - moment).total_seconds()
+
+
+async def _read_cover(thumbnail: object) -> Cover | None:
+    stream = await thumbnail.open_read_async()
+    size = stream.size
+    if size == 0:
+        return None
+    buffer = await stream.read_async(Buffer(size), size, InputStreamOptions.READ_AHEAD)
+    data = bytes(buffer)
+    return Cover(data=data, content_type=image_content_type(data, stream.content_type))

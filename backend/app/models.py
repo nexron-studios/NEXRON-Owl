@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 ProviderId = Literal["claude", "codex"]
 
@@ -20,6 +20,10 @@ ProviderStatus = Literal[
 ]
 
 SourceKind = Literal["api", "logs", "cli", "demo", "none"]
+
+#: Claude subscription tier. Max comes in two sizes with different quotas, and
+#: the plan name alone ("max") does not say which.
+PlanTier = Literal["pro", "max5", "max20"]
 
 
 class UsageWindow(BaseModel):
@@ -59,6 +63,8 @@ class ProviderUsage(BaseModel):
     #: ``None`` bei Anbietern mit nur einem Login (Codex).
     account: AccountInfo | None = None
     plan: str | None = None
+    #: Only set for Claude, and only when the credential names a known tier.
+    tier: PlanTier | None = None
     windows: list[UsageWindow] = Field(default_factory=list)
     source: SourceKind = "none"
     status: ProviderStatus = "error"
@@ -94,25 +100,6 @@ class UsageResponse(BaseModel):
     poll_interval_seconds: int
     demo_mode: bool
     providers: list[ProviderUsage]
-
-
-class HistoryPoint(BaseModel):
-    captured_at: datetime
-    used_percent: float
-
-
-class HistorySeries(BaseModel):
-    provider: ProviderId
-    #: Account-ID, leer bei Anbietern mit nur einem Login.
-    account: str = ""
-    window_key: str
-    label: str
-    points: list[HistoryPoint]
-
-
-class HistoryResponse(BaseModel):
-    since: datetime
-    series: list[HistorySeries]
 
 
 class TokenTotals(BaseModel):
@@ -276,7 +263,70 @@ class HealthResponse(BaseModel):
     version: str
     demo_mode: bool
     loopback_only: bool
-    history_enabled: bool
     last_poll_at: datetime | None
     last_poll_error: str | None
     sources: dict[str, bool]
+
+
+class CpuStats(BaseModel):
+    load_percent: float
+    #: Not readable on Windows without admin rights or a sensor driver.
+    temperature_c: float | None = None
+    power_w: float | None = None
+
+
+class GpuStats(BaseModel):
+    name: str
+    load_percent: float
+    temperature_c: float | None = None
+    power_w: float | None = None
+
+
+class MemoryStats(BaseModel):
+    used_bytes: int
+    total_bytes: int
+
+
+class SystemStats(BaseModel):
+    """Load of the PC the dashboard runs on."""
+
+    cpu: CpuStats
+    #: ``None`` when there is no NVIDIA GPU or ``nvidia-smi`` fails.
+    gpu: GpuStats | None = None
+    memory: MemoryStats
+    captured_at: datetime
+
+
+PlaybackStatus = Literal["playing", "paused", "stopped"]
+
+MediaAction = Literal["play_pause", "next", "previous", "toggle_shuffle"]
+
+
+class MediaSession(BaseModel):
+    """What a media app (usually Spotify) reports to Windows' media controls."""
+
+    app_id: str
+    #: Friendly name derived from ``app_id``, e.g. ``Spotify``.
+    app_name: str
+    title: str
+    artist: str
+    album: str | None = None
+    status: PlaybackStatus
+    position_seconds: float | None = None
+    duration_seconds: float | None = None
+    #: When the app last reported ``position_seconds``. While playing, the
+    #: client extrapolates from here instead of polling every second.
+    position_updated_at: datetime | None = None
+    shuffle: bool | None = None
+    #: Short hash of the cover image for cache-busting ``/api/media/cover?v=``.
+    cover_version: str | None = None
+
+
+class MediaResponse(BaseModel):
+    session: MediaSession | None = None
+
+
+class MediaControlRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: MediaAction
