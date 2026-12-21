@@ -117,8 +117,8 @@ const lastPoll = computed(() => {
   }).format(new Date(value))
 })
 
-// Offen im Netz oder nur lokal ist der einzige Fakt hier mit Tragweite,
-// deshalb wechseln Symbol und Farbe mit.
+// Open to the network or local only is the one fact here that matters,
+// so its icon and colour change with it.
 const facts = computed(() => {
   const isOpen = props.health?.loopback_only === false
   return [

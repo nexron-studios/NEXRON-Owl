@@ -113,7 +113,7 @@ const tiles = computed<Tile[]>(() => {
     <li
       v-for="tile in tiles"
       :key="tile.key"
-      class="min-w-0 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-2 pt-2 pb-2 shadow-[inset_0_1px_0_var(--color-glass-shine)] backdrop-blur-[28px] backdrop-saturate-[1.6]"
+      class="min-w-0 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-2 pt-2 pb-2 shadow-[inset_0_1px_0_var(--color-glass-shine)]"
     >
       <p class="flex min-w-0 items-center gap-1 text-[11px] font-[500] text-ink-muted">
         <component :is="tile.icon" class="size-3 flex-none" aria-hidden="true" />

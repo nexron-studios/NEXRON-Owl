@@ -55,14 +55,11 @@ const codexLine = computed(() => {
     : t('header.codexNoData')
 })
 
-// The age stays out of the pill so it keeps the size of its neighbours.
-const codexAge = computed(() =>
-  codex
-    ? t('header.codexAge', {
-        age: relativeAge(codex.fetched_at, now.value, locale.value, t('provider.justNow')),
-      })
-    : '',
+const codexAgeShort = computed(() =>
+  codex ? relativeAge(codex.fetched_at, now.value, locale.value, t('provider.justNow')) : '',
 )
+// A fresh value keeps its age in the tooltip, so the pill stays the size of its neighbours.
+const codexAge = computed(() => t('header.codexAge', { age: codexAgeShort.value }))
 </script>
 
 <template>
@@ -96,10 +93,13 @@ const codexAge = computed(() =>
           <span
             class="glass flex h-8 min-w-0 items-center gap-2 rounded-full! px-[13px] text-[12px] font-[500] whitespace-nowrap text-ink-muted"
             tabindex="0"
+            :aria-label="`Codex ${codexLine}, ${codexAge}`"
           >
             <img :src="codexMark" class="-mr-0.5 size-4 rounded-[5px]" alt="" aria-hidden="true" />
             <b class="font-[600] text-ink">Codex</b>
-            <span class="tabular-nums">{{ codexLine }}</span>
+            <span class="truncate tabular-nums">{{ codexLine }}</span>
+            <!-- Touch has no hover: an outdated value says so in the pill itself. -->
+            <span v-if="codex?.stale" class="truncate text-warn">{{ codexAgeShort }}</span>
           </span>
         </TooltipTrigger>
         <TooltipContent side="bottom">{{ codexAge }}</TooltipContent>

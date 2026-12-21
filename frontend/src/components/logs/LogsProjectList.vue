@@ -83,7 +83,7 @@ const maxTotal = computed(() =>
           >
             <span
               class="size-2 shrink-0 rounded-[2px]"
-              :style="{ background: brandOf(bucket.provider).accent }"
+              :style="{ background: brandOf(bucket.provider).series }"
             />
             {{
               summary.group_by === 'model'
@@ -100,7 +100,7 @@ const maxTotal = computed(() =>
             class="h-full rounded-full transition-[width] duration-300 ease-out-quart"
             :style="{
               width: `${(totalOf(bucket.totals) / maxTotal) * 100}%`,
-              background: brandOf(bucket.provider).accent,
+              background: brandOf(bucket.provider).series,
             }"
           />
         </div>

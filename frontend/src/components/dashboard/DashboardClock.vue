@@ -29,10 +29,17 @@ const date = computed(() =>
 <template>
   <section class="flex min-w-0 flex-col justify-center px-1.5">
     <time
-      class="block font-clock text-[118px] leading-[0.86] font-[800] text-ink tabular-nums"
+      class="block font-clock text-[118px] leading-[0.86] font-[800] whitespace-nowrap text-ink"
       :datetime="now.toISOString()"
     >
-      {{ parts[0] }}<span class="opacity-50">:</span>{{ parts[1] }}
+      <!-- The clock face has no tabular figures, so every digit gets the width
+           of the widest one and the time does not jump each minute. -->
+      <template v-for="(part, index) in parts" :key="index">
+        <span v-if="index" class="opacity-50">:</span>
+        <span v-for="(digit, slot) in part" :key="slot" class="inline-block w-[0.48em] text-center">{{
+          digit
+        }}</span>
+      </template>
     </time>
     <p class="mt-3 text-[18px] font-[500] text-ink-muted">{{ date }}</p>
     <WeatherBadge v-if="weather && !isOffline" class="mt-[18px]" :report="weather" />

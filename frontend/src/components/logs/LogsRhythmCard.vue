@@ -97,7 +97,7 @@ const comparison = computed(() => {
       <div
         v-for="fact in facts"
         :key="fact.key"
-        class="flex items-baseline justify-between gap-2 border-t border-white/8 py-1.5"
+        class="flex items-baseline justify-between gap-2 border-t border-glass-edge py-1.5"
       >
         <dt class="flex items-center gap-1.5 text-[12px] font-[500] text-ink-muted">
           <component :is="fact.icon" class="size-3.5 flex-none" aria-hidden="true" />
