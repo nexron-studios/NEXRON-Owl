@@ -1,9 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/big-shoulders-display";
 
 @theme {
   --font-sans: "Inter Variable", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  /* Condensed and heavy so the clock reads from across the room. */
+  --font-clock: "Big Shoulders Display Variable", "Bahnschrift", sans-serif;
 
   /* Owl glass. Colour carries meaning:
        ink      -> content, three steps

@@ -29,7 +29,7 @@ const date = computed(() =>
 <template>
   <section class="flex min-w-0 flex-col justify-center px-1.5">
     <time
-      class="block text-[104px] leading-[0.92] font-[250] tracking-[-0.05em] text-ink tabular-nums"
+      class="block font-clock text-[118px] leading-[0.86] font-[800] text-ink tabular-nums"
       :datetime="now.toISOString()"
     >
       {{ parts[0] }}<span class="opacity-50">:</span>{{ parts[1] }}

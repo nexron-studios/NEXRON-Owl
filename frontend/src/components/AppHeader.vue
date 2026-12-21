@@ -50,11 +50,19 @@ const codexLine = computed(() => {
   if (!codex) return undefined
   if (isAuthStatus(codex.status)) return t('header.codexSignedOut')
   const primary = primaryWindow(codex)
-  const age = relativeAge(codex.fetched_at, now.value, locale.value, t('provider.justNow'))
   return primary
-    ? t('header.codexLine', { value: roundedPercent(primary.remaining_percent), age })
+    ? t('header.codexLine', { value: roundedPercent(primary.remaining_percent) })
     : t('header.codexNoData')
 })
+
+// The age stays out of the pill so it keeps the size of its neighbours.
+const codexAge = computed(() =>
+  codex
+    ? t('header.codexAge', {
+        age: relativeAge(codex.fetched_at, now.value, locale.value, t('provider.justNow')),
+      })
+    : '',
+)
 </script>
 
 <template>
@@ -72,7 +80,7 @@ const codexLine = computed(() => {
     <button
       v-if="backendError"
       type="button"
-      class="glass flex h-[34px] min-w-0 items-center gap-2 rounded-full! border-crit/40! bg-crit/14! px-3.5 text-[13px] font-[500] text-ink-muted transition-transform duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
+      class="glass flex h-8 min-w-0 items-center gap-2 rounded-full! border-crit/40! bg-crit/14! px-[13px] text-[12px] font-[500] text-ink-muted transition-transform duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
       @click="$emit('refresh')"
     >
       <span class="size-[7px] flex-none rounded-full bg-crit shadow-[0_0_8px_var(--color-crit)]" aria-hidden="true" />
@@ -83,17 +91,22 @@ const codexLine = computed(() => {
     <template v-else>
       <ServiceStatusBadge v-if="claudeStatus" :status="claudeStatus" />
       <ServiceStatusBadge v-if="codexDisruption" :status="codexDisruption" />
-      <span
-        v-if="codexLine"
-        class="glass flex h-[34px] min-w-0 items-center gap-2 rounded-full! px-3.5 text-[13px] font-[500] text-ink-muted"
-      >
-        <img :src="codexMark" class="-mr-0.5 size-4 rounded-[5px]" alt="" aria-hidden="true" />
-        <b class="font-[600] text-ink">Codex</b>
-        <span class="truncate tabular-nums">{{ codexLine }}</span>
-      </span>
+      <Tooltip v-if="codexLine">
+        <TooltipTrigger as-child>
+          <span
+            class="glass flex h-8 min-w-0 items-center gap-2 rounded-full! px-[13px] text-[12px] font-[500] whitespace-nowrap text-ink-muted"
+            tabindex="0"
+          >
+            <img :src="codexMark" class="-mr-0.5 size-4 rounded-[5px]" alt="" aria-hidden="true" />
+            <b class="font-[600] text-ink">Codex</b>
+            <span class="tabular-nums">{{ codexLine }}</span>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{{ codexAge }}</TooltipContent>
+      </Tooltip>
       <span
         v-if="demo"
-        class="glass flex h-[34px] items-center rounded-full! border-warn/35! px-3.5 text-[13px] font-[600] text-warn"
+        class="glass flex h-8 items-center rounded-full! border-warn/35! px-[13px] text-[12px] font-[600] text-warn"
       >
         {{ t('header.demo') }}
       </span>

@@ -69,7 +69,7 @@ const title = computed(() => {
   <Tooltip>
     <TooltipTrigger as-child>
       <span
-        class="glass flex h-[34px] shrink-0 items-center gap-2 rounded-full! px-3.5 text-[13px] font-[600] whitespace-nowrap text-ink"
+        class="glass flex h-8 shrink-0 items-center gap-2 rounded-full! px-[13px] text-[12px] font-[600] whitespace-nowrap text-ink"
         role="status"
         tabindex="0"
       >
