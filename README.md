@@ -3,43 +3,52 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/brand/readme-banner-light.svg">
-  <img src="docs/brand/readme-banner-dark.svg" alt="TokenScope by NEXRON Studios: what is left of your Claude Code and Codex quotas, at a glance" width="100%">
+  <img src="docs/brand/readme-banner-dark.svg" alt="Owl by NEXRON Studios: Your Claude Code quota, the PC and the music, on one small screen" width="100%">
 </picture>
 
 <br><br>
 
-<img src="https://img.shields.io/badge/Vue-3-d97757?style=flat-square&labelColor=19191a&logo=vuedotjs&logoColor=f0efec" alt="Vue 3">
-<img src="https://img.shields.io/badge/FastAPI-local_API-d97757?style=flat-square&labelColor=19191a&logo=fastapi&logoColor=f0efec" alt="FastAPI, local API">
-<img src="https://img.shields.io/badge/Tauri-desktop-d97757?style=flat-square&labelColor=19191a&logo=tauri&logoColor=f0efec" alt="Tauri desktop app">
-<img src="https://img.shields.io/badge/Raspberry_Pi-7%22_kiosk-d97757?style=flat-square&labelColor=19191a&logo=raspberrypi&logoColor=f0efec" alt="Raspberry Pi 7-inch kiosk">
-<img src="https://img.shields.io/badge/license-MIT-d97757?style=flat-square&labelColor=19191a" alt="MIT license">
+<img src="https://img.shields.io/badge/Raspberry_Pi-7%22_kiosk-7ab8ee?style=flat-square&labelColor=07090d&logo=raspberrypi&logoColor=f4f6fa" alt="Raspberry Pi 7-inch kiosk">
+<img src="https://img.shields.io/badge/Tauri-desktop-7ab8ee?style=flat-square&labelColor=07090d&logo=tauri&logoColor=f4f6fa" alt="Tauri desktop app">
+<img src="https://img.shields.io/badge/Vue-3-7ab8ee?style=flat-square&labelColor=07090d&logo=vuedotjs&logoColor=f4f6fa" alt="Vue 3">
+<img src="https://img.shields.io/badge/FastAPI-local_only-7ab8ee?style=flat-square&labelColor=07090d&logo=fastapi&logoColor=f4f6fa" alt="FastAPI, local only">
+<img src="https://img.shields.io/badge/Spotify-cover_colours-7ab8ee?style=flat-square&labelColor=07090d&logo=spotify&logoColor=f4f6fa" alt="Spotify, colours from the cover">
+<img src="https://img.shields.io/badge/license-MIT-7ab8ee?style=flat-square&labelColor=07090d" alt="MIT license">
 
 </div>
 
 <br>
 
-Lokales Dashboard für die verbleibenden Kontingente von **Claude Code** und
-**Codex**. Ein kleiner FastAPI-Dienst liest die Daten aus den Dateien, die
-beide CLIs ohnehin auf der Platte halten, normalisiert sie und liefert sie
-über eine eigene API aus. Das Vue-Frontend spricht ausschließlich mit diesem
-Backend – nie direkt mit einem Anbieter, nie mit einem Token.
+**Owl** ist ein Dashboard für ein kleines Touchdisplay neben dem Monitor. Es
+zeigt, wie viel von den Kontingenten für **Claude Code** und **Codex** noch
+übrig ist, was der PC gerade leistet und welcher Titel läuft. Ein lokaler
+FastAPI-Dienst liest alles aus Dateien und Schnittstellen, die ohnehin auf dem
+Rechner liegen. Das Vue-Frontend spricht nur mit diesem Dienst, nie direkt mit
+einem Anbieter und nie mit einem Token.
 
-Zielgerät ist ein Raspberry Pi mit 7"-Touchdisplay (1024 × 600), der Betrieb
-auf einem Desktop funktioniert genauso.
+|  |  |
+| --- | --- |
+| 🦉 **Kontingent** | Restkontingent je Claude-Login mit Reset-Countdown und Tarif, Codex als Stand in der Kopfzeile. |
+| 🖥️ **PC** | Auslastung von CPU, GPU und Arbeitsspeicher, dazu Temperatur und Leistung der Grafikkarte. |
+| 🎵 **Musik** | Der laufende Spotify-Titel mit Steuerung; der Hintergrund nimmt die Farben des Covers an. |
 
-![Dashboard mit den Kacheln für Claude Code und Codex](docs/screenshots/dashboard.png)
+![Owl auf dem 7"-Panel: Uhr und Wetter, PC-Auslastung, Spotify-Player und zwei Claude-Kacheln](docs/screenshots/dashboard.webp)
 
-```text
-┌──────────────┐        ┌─────────────────────────────┐
-│ Vue-Frontend │  /api  │  FastAPI (nur 127.0.0.1)    │
-│  1024 × 600  │ ─────▶ │  Poller · Cache · SQLite    │
-└──────────────┘        └──────────────┬──────────────┘
-                                       │
-      ┌────────────────────────────────┼────────────────────────────────┐
-      │                                │                                │
-OAuth-Usage-Endpunkte      ~/.claude/projects/**.jsonl      ~/.codex/sessions/**.jsonl
-(Restkontingent, Reset)    (Verbrauch je Projekt/Modell)    (Verbrauch + rate_limits)
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#07090d", "primaryColor": "#151a22", "primaryTextColor": "#f4f6fa", "primaryBorderColor": "#2b5a8a", "lineColor": "#7ab8ee", "secondaryColor": "#151a22", "tertiaryColor": "#151a22"}}}%%
+flowchart LR
+  ui["Vue-Oberfläche<br/>1024 × 600"] -- "/api" --> api["FastAPI<br/>nur 127.0.0.1"]
+  api --> quota["OAuth-Usage-Endpunkte<br/>Restkontingent, Reset"]
+  api --> logs["~/.claude · ~/.codex<br/>JSONL-Logs"]
+  api --> pc["psutil · nvidia-smi<br/>CPU, GPU, RAM"]
+  api --> media["Windows-Mediensteuerung<br/>Titel, Cover, Steuerung"]
+  classDef brand fill:#7ab8ee,stroke:#7ab8ee,color:#07090d
+  class api brand
 ```
+
+Zielgerät ist ein 7"-Touchdisplay mit 1024 × 600, am Pi oder als eigenes
+Fenster neben dem Windows-Desktop. Größere Fenster zeigen dieselbe Anordnung,
+zentriert und auf 1280 × 800 begrenzt.
 
 ## Schnellstart
 
@@ -50,7 +59,9 @@ cd nexron-TokenScope
 ```
 
 Voraussetzungen: **Python 3.10+**, **Node.js 22+** und mindestens eine
-angemeldete CLI (Claude Code oder Codex). Der erste Lauf richtet venv,
+angemeldete CLI (Claude Code oder Codex). Der Player braucht Windows (er liest
+die Mediensteuerung des Systems), die GPU-Werte eine NVIDIA-Karte; fehlt eins,
+zeigt die Fläche das an, der Rest läuft weiter. Der erste Lauf richtet venv,
 npm-Pakete und Frontend-Build selbst ein und dauert ein paar Minuten; jeder
 weitere startet in Sekunden. Danach läuft alles unter
 <http://127.0.0.1:8787/> – **ein Prozess, ein Port**. Beenden mit
@@ -150,9 +161,7 @@ Abruf wird nur die laufende Sitzung neu gelesen, nicht die ganze Historie.
 Ein einzelner fehlgeschlagener Poll leert keine Kachel: Der Dienst behält den
 letzten geglückten Abruf, liefert ihn mit `stale: true` plus `warning` weiter,
 und die Oberfläche zeigt **Letzter Stand** samt Grund und ursprünglichem
-Zeitstempel. Beim nächsten geglückten Abruf löst sich das von allein.
-Überbrückte Werte landen **nicht** in der Historie, sonst würde der Verlauf zu
-einer erfundenen Geraden. Meldet ein Anbieter `429`, pausiert der Dienst genau
+Zeitstempel. Beim nächsten geglückten Abruf löst sich das von allein. Meldet ein Anbieter `429`, pausiert der Dienst genau
 diesen Anbieter – so lange wie `Retry-After` verlangt, sonst 5 Minuten
 (maximal 30).
 
@@ -167,9 +176,12 @@ genau eine Kachel, nie das ganze Dashboard. Der `status` sagt, warum
 | Route | Zweck |
 | --- | --- |
 | `GET /api/usage` | aktueller Cache; `?refresh=true` erzwingt einen Poll |
-| `GET /api/history?hours=24[&provider=]` | Snapshot-Verlauf aus SQLite |
 | `GET /api/logs/summary?days=7&group_by=day\|project\|model\|provider` | Auswertung der JSONL-Logs samt Kennzahlen (`insights`) |
 | `GET /api/weather` | Wetter am Standort, oder `null` wenn abgeschaltet |
+| `GET /api/system` | CPU-, GPU- (über `nvidia-smi`) und Speicherauslastung des PCs |
+| `GET /api/media` | was gerade läuft (Windows-Mediensteuerung, Spotify bevorzugt), oder `session: null` |
+| `GET /api/media/cover` | Cover des laufenden Titels; `404`, wenn es keins gibt |
+| `POST /api/media/control` | `{"action": "play_pause" \| "next" \| "previous" \| "toggle_shuffle"}` |
 | `GET /api/health` | Diagnose: gefundene Quellen, letzter Poll, Bindung |
 
 Schema und Beispielantworten stehen interaktiv unter
@@ -178,44 +190,64 @@ Schema und Beispielantworten stehen interaktiv unter
 ## Oberfläche
 
 Das Layout ist auf **1024 × 600** ausgelegt: Die Seite selbst scrollt nie, nur
-einzelne Flächen im Inneren. Touch-Ziele sind mindestens 48 px hoch, statt
-nativer Dropdowns kommen segmentierte Schalter zum Einsatz – ein `<select>` ist
-auf einem kapazitiven 7"-Panel kaum treffsicher bedienbar. Jede Kachel trägt
-die Anmutung ihres Anbieters; Zustände (*Reichlich* / *Wird knapp* /
-*Kritisch*) tragen immer Symbol **und** Text, nie nur Farbe.
+einzelne Flächen im Inneren. Touch-Ziele sind mindestens 44 px groß, statt
+nativer Dropdowns kommen segmentierte Schalter zum Einsatz, denn ein `<select>`
+ist auf einem kapazitiven 7"-Panel kaum treffsicher bedienbar. Zustände
+(*Reichlich* / *Wird knapp* / *Kritisch*) tragen immer Symbol **und** Text, nie
+nur Farbe. Die Flächen sind aus Glas: Sie lassen den Hintergrund durchscheinen,
+und der färbt sich nach dem laufenden Titel.
 
-Drei Ansichten:
+Drei Ansichten, umgeschaltet oben rechts:
 
-- **Kontingent** – Restkontingent je Fenster, Reset-Countdown, Verlaufschart
-- **Verbrauch** – Kennzahlen, Wochenraster und Token aus den JSONL-Logs,
-  gruppiert nach Projekt, Modell oder Tag
-- **Einstellungen** – Anzeige (Nachtmodus, Sprache, Fenstergröße), Daten
-  (Intervall, Zeiträume), Dienst (gefundene Quellen, letzter Poll, Bindung)
+- **Übersicht**, aufgeteilt in fünf Bereiche:
+  - **Uhr und Wetter**: groß lesbar aus zwei Metern; das Wetter fehlt, solange
+    der Dienst nicht erreichbar ist.
+  - **PC**: drei Ringe für CPU, GPU und Arbeitsspeicher. Ab 90 % Last oder
+    85 °C wird der Ring gelb. Ohne NVIDIA-Karte steht dort *keine NVIDIA-Karte*.
+  - **Player**: Cover, Titel, Fortschritt und Steuerung (Zurück, Play/Pause,
+    Weiter, Zufall). Spielt nichts, zeigt er den zuletzt gehörten Titel.
+  - **Claude-Kacheln**: eine je Login, mit Tarif (*Pro*, *Max 5×*, *Max 20×*),
+    Restkontingent je Fenster und Reset-Countdown.
+  - **Kopfzeile**: Anbieterstatus, Codex als kurzer Stand (*40 % · Stand vor
+    3 Min.* oder *abgemeldet*). Fällt der Dienst aus, wird daraus ein roter
+    Knopf für einen neuen Versuch.
+- **Verbrauch**: Kennzahlen, Wochenraster und Token aus den JSONL-Logs,
+  gruppiert nach Projekt, Modell oder Tag.
+- **Einstellungen**: Anzeige (Nachtmodus, Wetter, Sprache, Fenstergröße,
+  sichtbare Logins), Daten (Abholintervall), Dienst (gefundene Quellen, letzter
+  Poll, Bindung).
+
+**Die Hintergrundfarbe kommt aus dem Cover.** Das Frontend zeichnet das Cover
+auf 32 × 32 Pixel, sortiert die Pixel nach Farbton und gewichtet kräftige,
+helle Töne stärker. Die stärkste Farbe und eine zweite, deutlich andere, färben
+die Lichtflecken hinter dem Glas. Spielt nichts oder ist der Dienst weg, wird
+der Hintergrund gedimmt. Die Rechnung steht in
+[`frontend/src/utils/coverAmbient.ts`](frontend/src/utils/coverAmbient.ts).
 
 **Fenstergröße** setzt das Fenster der Desktop-Hülle auf 1024 × 640, 1280 × 800
-oder 1600 × 1000. Im Browser ist die Stufe nur gespeichert – dort bestimmt der
+oder 1600 × 1000. Im Browser ist die Stufe nur gespeichert, dort bestimmt der
 Browser die Größe. Läuft das Fenster im Vollbild, führt eine Auswahl heraus; ein
 Kiosk-Start im Vollbild bleibt davon unberührt.
 
-![Verbrauchsansicht mit Kennzahlen, Wochenraster und Auswertung der JSONL-Logs](docs/screenshots/verbrauch.png)
+![Verbrauchsansicht mit Kennzahlen, Wochenraster und Auswertung der JSONL-Logs](docs/screenshots/verbrauch.webp)
 
-![Einstellungen mit vertikaler Bereichsleiste](docs/screenshots/einstellungen.png)
+![Einstellungen mit vertikaler Bereichsleiste](docs/screenshots/einstellungen.webp)
 
 Projektnamen werden über beide Quellen hinweg vereinheitlicht: Claude legt
 Ordner mit slugifiziertem Pfad an (`c--me-dev-projects-nexron-tokenscope`),
-Codex nennt das echte Arbeitsverzeichnis (`nexron-TokenScope`) – ohne
+Codex nennt das echte Arbeitsverzeichnis (`nexron-TokenScope`). Ohne
 Normalisierung stünde dasselbe Projekt zweimal in der Auswertung. Modell-IDs
 werden nur nach bekannten Mustern gekürzt (`claude-opus-4-5-20251101` →
 *Opus 4.5*); was nicht passt, steht unverändert da.
 
-Neben den Balken läuft je Kachel eine kleine Figur: **Clawd** bei Claude,
-**Cloudling** bei Codex. Sie zeigt den Zustand mit – Störung, Drosselung,
-knappes Kontingent – und wird sonst nach Tageszeit gewichtet gezogen. Die Clips
-liegen in [`frontend/src/assets/animations/`](frontend/src/assets/animations/),
-die Zuordnung samt Laufzeiten in
+In jeder Claude-Kachel läuft **Clawd** mit. Er zeigt den Zustand mit (Störung,
+Drosselung, knappes Kontingent) und wird sonst nach Tageszeit gewichtet
+gezogen. Die Clips liegen in
+[`frontend/src/assets/animations/`](frontend/src/assets/animations/), die
+Zuordnung samt Laufzeiten in
 [`frontend/src/theme/mascot.ts`](frontend/src/theme/mascot.ts): **Tauschst du
 eine Datei, passe die Laufzeit mit an.** Bei `prefers-reduced-motion` entfällt
-der Begleiter ganz. Die Sprites stehen unter **AGPL-3.0**, nicht unter MIT –
+der Begleiter ganz. Die Sprites stehen unter **AGPL-3.0**, nicht unter MIT,
 siehe [Lizenz](#lizenz).
 
 ## Konfiguration
@@ -238,9 +270,8 @@ Alles über Umgebungsvariablen mit dem Präfix `NEXRON_TOKENSCOPE_` oder über
 | `NEXRON_TOKENSCOPE_CODEX_AUTH_PATH` / `…_CODEX_SESSIONS_DIR` | `~/.codex/auth.json` / `~/.codex/sessions` | abweichender Ort von Anmeldedaten und Sitzungslogs |
 | `NEXRON_TOKENSCOPE_CODEX_LOG_FALLBACK` | `1` | `rate_limits` aus den Rollout-Logs, wenn die API schweigt |
 | `NEXRON_TOKENSCOPE_CODEX_CLI_FALLBACK` | `0` | zusätzlich `npx codex-check --json` versuchen |
-| `NEXRON_TOKENSCOPE_HISTORY_ENABLED` / `…_HISTORY_RETENTION_DAYS` | `1` / `90` | Snapshots nach SQLite schreiben, ältere täglich entfernen |
 | `NEXRON_TOKENSCOPE_CLAUDE_ENABLED` / `…_CODEX_ENABLED` | `1` | Anbieter serverseitig abschalten |
-| `NEXRON_TOKENSCOPE_WEATHER_ENABLED` | `1` | Wetter in der Kopfzeile. `0` unterbindet auch die Ortung. |
+| `NEXRON_TOKENSCOPE_WEATHER_ENABLED` | `1` | Wetter neben der Uhr. `0` unterbindet auch die Ortung. |
 | `NEXRON_TOKENSCOPE_WEATHER_LATITUDE` / `…_LONGITUDE` / `…_PLACE` | leer | fester Ort statt IP-Ortung |
 | `NEXRON_TOKENSCOPE_WEATHER_TTL_SECONDS` | `900` | wie lange ein Wetterbericht gilt (mindestens 600) |
 
@@ -259,7 +290,6 @@ Angaben liefert `GET /api/health`.
 | *Keine Anmeldedaten gefunden* (`auth_missing`) | Pfad weicht ab, oder die CLI schreibt die Datei gerade neu | Pfad über `NEXRON_TOKENSCOPE_*_PATH` setzen; bei Token-Refresh löst es sich beim nächsten Poll |
 | *Token abgelaufen* (`auth_expired`) | Der Zugriffstoken ist abgelaufen – typisch nach dem Hochfahren, er gilt nur wenige Stunden | Der Dienst stößt die Claude-CLI selbst an und schreibt ins Log, ob es geholfen hat (`cli.refresh_recovered` / `cli.refresh_ineffective`). Steht dort dauerhaft `ineffective`, die CLI einmal von Hand starten und ein anderes Kommando setzen |
 | *Format hat sich geändert* (`unexpected_shape`) | Der Endpunkt liefert neue Feldnamen | URL prüfen; die JSONL-Auswertung läuft davon unberührt weiter |
-| Verlaufschart bleibt leer | Es gibt noch keine Snapshots | Füllt sich mit jedem Poll |
 | *Kein Backend erreichbar* | Backend läuft nicht oder auf anderem Port | Backend starten; im Dev-Betrieb `VITE_BACKEND_URL` setzen |
 
 ## Dauerbetrieb
@@ -332,8 +362,7 @@ Ablegen unter `~/.config/systemd/user/nexron-tokenscope.service`, dann
 - Tokens werden nie gespeichert, nie geloggt und nie an das Frontend gegeben.
   `Credential.__repr__` ist redigiert, Fehlermeldungen werden vor dem Loggen
   von Tokenmaterial befreit.
-- `backend/data/` (SQLite-Snapshots) und `.env` sind gitignored. Die Snapshots
-  enthalten nur Prozentwerte und Zeitstempel.
+- `.env` ist gitignored.
 - Das Frontend speichert ausschließlich Anzeigeoptionen unter
   `nexron-tokenscope:settings` im Local Storage.
 - **Das Wetter ist die einzige Abfrage, die über die Anbieter hinausgeht.**
@@ -352,7 +381,8 @@ backend/app/
 ├── credentials.py      Token frisch einlesen, redigiert
 ├── normalize.py        toleranter Parser für unbekannte Feldnamen
 ├── poller.py           Poll-Schleife, Cache, Fehlerisolierung
-├── storage.py          SQLite-Snapshots
+├── system_stats.py     CPU-, GPU- und Speicherlast
+├── media.py            Windows-Mediensteuerung (Spotify)
 ├── api.py · main.py    /api/* · App, Lifespan, statisches Frontend
 ├── providers/          base · claude_api · codex_api · demo
 └── logs/               records · claude_jsonl · codex_jsonl · aggregate
@@ -360,10 +390,14 @@ backend/app/
 frontend/src/
 ├── api/                Client + Typen des eigenen Backends
 ├── theme/              brands · models · mascot
-├── composables/        useUsage · useHistory · useSettings · …
-├── components/         ProviderCard · UsageMeter · ProviderMascot · …
+├── composables/        useUsage · useMedia · useCoverAmbient · useSystemStats · …
+├── utils/              coverAmbient · quota · systemGauges · mediaPosition (je mit Spec)
+├── components/         AppHeader · ProviderCard · AmbientBackdrop · dashboard/ · …
 ├── views/              Dashboard · Logs · Settings
 └── assets/             main.css · logos/ · animations/
+
+docs/brand/             Banner-Generator, banner.json, glyph.svg
+desktop/scripts/        make-icons.mjs: App-Icons aus der Eule
 ```
 
 ## Einschränkung
@@ -394,4 +428,4 @@ das Projekt auf AGPL-3.0 umstellen.
 
 <br>
 
-<div align="center"><sub>TokenScope is a NEXRON Studios tool. Banner from <code>docs/brand/banner.json</code>; coral from the Claude accent in <code>frontend/src/theme/brands.ts</code>.</sub></div>
+<div align="center"><sub>Owl is a NEXRON Studios tool. Banner from <code>docs/brand/banner.json</code>; colours from the tokens in <code>frontend/src/assets/main.css</code>.</sub></div>
