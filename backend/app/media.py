@@ -101,13 +101,20 @@ def image_content_type(data: bytes, declared: str) -> str:
     return declared or "application/octet-stream"
 
 
-def pick_session_index(app_ids: list[str], current_id: str | None) -> int | None:
-    """Spotify first, then the session Windows calls current, then any."""
-    for index, app_id in enumerate(app_ids):
-        if "spotify" in app_id.lower():
+def pick_session_index(
+    app_ids: list[str], playing: list[bool], current_id: str | None
+) -> int | None:
+    """Playing Spotify, any playing app, idle Spotify, Windows' current session, any."""
+    is_spotify = ["spotify" in app_id.lower() for app_id in app_ids]
+    for wanted in (
+        lambda i: playing[i] and is_spotify[i],
+        lambda i: playing[i],
+        lambda i: is_spotify[i],
+        lambda i: app_ids[i] == current_id,
+    ):
+        index = next((i for i in range(len(app_ids)) if wanted(i)), None)
+        if index is not None:
             return index
-    if current_id in app_ids:
-        return app_ids.index(current_id)
     return 0 if app_ids else None
 
 
@@ -150,10 +157,14 @@ class MediaService:
             await self._send(session, action)
         except OSError as exc:
             logger.warning("media.control_failed: %s (%s)", action, exc)
+            raise HTTPException(status_code=502, detail="The player did not take the command") from exc
 
         await asyncio.sleep(CONTROL_SETTLE_SECONDS)
-        self._snapshot = None
-        return await self.current()
+        # Under the lock, so a poll that started before the command cannot
+        # store its older state after this one.
+        async with self._lock:
+            self._snapshot = await self._take_snapshot()
+            return self._snapshot.response
 
     async def _fresh_snapshot(self) -> _Snapshot:
         async with self._lock:
@@ -185,6 +196,10 @@ class MediaService:
         current = self._manager.get_current_session()
         index = pick_session_index(
             [session.source_app_user_model_id for session in sessions],
+            [
+                status_from_playback(int(session.get_playback_info().playback_status)) == "playing"
+                for session in sessions
+            ],
             current.source_app_user_model_id if current else None,
         )
         return None if index is None else sessions[index]

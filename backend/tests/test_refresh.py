@@ -9,7 +9,10 @@ from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from app.api import read_usage
+import tempfile
+
 from app.config import Settings
+from app.last_good import save_last_good
 from app.main import create_app
 from app.models import ProviderUsage, UsageWindow
 from app.poller import UsagePoller
@@ -94,6 +97,31 @@ class LastKnownValueTests(unittest.TestCase):
         self.assertEqual(result.windows[0].remaining_percent, 77)
         self.assertEqual(result.warning, "Token abgelehnt")
         self.assertEqual(result.warning_status, "unauthorized")
+
+    def test_restart_restores_the_last_good_value_as_bridge(self) -> None:
+        captured_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "last_good.json"
+            save_last_good(path, [_old_codex_usage(captured_at)])
+            poller = UsagePoller(Settings(last_good_path=path), accounts=[])
+            poller._restore_last_good()
+
+        result = poller._bridge(
+            build_error("codex", "Codex", "rate_limited", "Anbieter drosselt")
+        )
+
+        self.assertTrue(result.stale)
+        self.assertEqual(result.fetched_at, captured_at)
+        self.assertEqual(result.windows[0].remaining_percent, 77)
+
+    def test_unreadable_cache_starts_empty(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "last_good.json"
+            path.write_text("{not json", encoding="utf-8")
+            poller = UsagePoller(Settings(last_good_path=path), accounts=[])
+            poller._restore_last_good()
+
+        self.assertEqual(poller._last_good, {})
 
 
 if __name__ == "__main__":

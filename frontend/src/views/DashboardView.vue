@@ -9,7 +9,7 @@ import { useI18n } from '@/composables/useI18n'
 import type { MediaState } from '@/composables/useMedia'
 import { useSystemStats } from '@/composables/useSystemStats'
 import { scopeOf } from '@/utils/scope'
-import type { MediaAction, MediaSession, ProviderUsage, ServiceStatus } from '@/api/types'
+import type { MediaAction, MediaSession, ProviderUsage } from '@/api/types'
 
 defineProps<{
   /** Claude logins only; Codex lives in the header. */
@@ -17,9 +17,10 @@ defineProps<{
   /** `accountTonesOf` – welche Farbe ein Login trägt, nach `scopeKey`. */
   accountTones: Record<string, number>
   backendError?: string
+  /** How to start the service, shown while it is unreachable. */
+  backendHint?: string
   loading?: boolean
   placeholderCount: number
-  serviceStatuses: ServiceStatus[]
   mediaSession: MediaSession | null
   lastMediaSession: MediaSession | null
   mediaState: MediaState
@@ -78,7 +79,7 @@ const system = useSystemStats()
           {{ backendError ? t('dashboard.waitingTitle') : t('dashboard.noProvidersTitle') }}
         </p>
         <p class="text-[13px] font-[500] text-ink-muted">
-          {{ backendError ? t('dashboard.waiting') : t('dashboard.noProviders') }}
+          {{ backendError ? (backendHint ?? t('dashboard.waiting')) : t('dashboard.noProviders') }}
         </p>
       </div>
     </section>

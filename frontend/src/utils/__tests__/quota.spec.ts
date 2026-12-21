@@ -44,6 +44,10 @@ describe('quotaBadge', () => {
     expect(quotaBadge(provider({ windows: [window({ remaining_percent: 15 })] }), false)).toBe('critical')
   })
 
+  it('should call 15.4 % critical, like the rounded figure on the card', () => {
+    expect(quotaBadge(provider({ windows: [window({ remaining_percent: 15.4 })] }), false)).toBe('critical')
+  })
+
   it('should judge the primary window, not the lowest one', () => {
     const windows = [window({ remaining_percent: 80 }), window({ key: 'seven_day', primary: false, remaining_percent: 5 })]
     expect(quotaBadge(provider({ windows }), false)).toBe('live')

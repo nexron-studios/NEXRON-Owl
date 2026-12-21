@@ -75,12 +75,18 @@ class CoverTypeTests(unittest.TestCase):
 
 class PickSessionTests(unittest.TestCase):
     def test_spotify_wins_over_the_current_session(self) -> None:
-        self.assertEqual(pick_session_index(["chrome.exe", "Spotify.exe"], "chrome.exe"), 1)
+        self.assertEqual(pick_session_index(["chrome.exe", "Spotify.exe"], [False, False], "chrome.exe"), 1)
+
+    def test_prefers_a_playing_app_over_idle_spotify(self) -> None:
+        self.assertEqual(pick_session_index(["Spotify.exe", "chrome.exe"], [False, True], None), 1)
+
+    def test_prefers_playing_spotify_over_another_playing_app(self) -> None:
+        self.assertEqual(pick_session_index(["chrome.exe", "Spotify.exe"], [True, True], None), 1)
 
     def test_falls_back_to_the_current_then_the_first_session(self) -> None:
-        self.assertEqual(pick_session_index(["a.exe", "b.exe"], "b.exe"), 1)
-        self.assertEqual(pick_session_index(["a.exe", "b.exe"], None), 0)
-        self.assertIsNone(pick_session_index([], None))
+        self.assertEqual(pick_session_index(["a.exe", "b.exe"], [False, False], "b.exe"), 1)
+        self.assertEqual(pick_session_index(["a.exe", "b.exe"], [False, False], None), 0)
+        self.assertIsNone(pick_session_index([], [], None))
 
 
 @patch("app.media.WinSessionManager", None)

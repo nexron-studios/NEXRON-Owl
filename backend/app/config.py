@@ -122,6 +122,8 @@ class Settings(BaseSettings):
 
     # --- Statisches Frontend ---------------------------------------------
     frontend_dist: Path = REPO_ROOT / "frontend" / "dist"
+    #: Last good fetch per provider, restored as stale after a restart.
+    last_good_path: Path = BACKEND_ROOT / "data" / "last_good.json"
 
     @property
     def binds_loopback_only(self) -> bool:

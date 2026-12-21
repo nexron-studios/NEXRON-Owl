@@ -13,7 +13,7 @@ const { locale } = useI18n()
 const { weather } = useWeather()
 
 const parts = computed(() =>
-  new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit' })
+  new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .formatToParts(now.value)
     .filter((part) => part.type === 'hour' || part.type === 'minute')
     .map((part) => part.value),

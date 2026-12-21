@@ -6,6 +6,7 @@ import ServiceStatusBadge from '@/components/ServiceStatusBadge.vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useI18n } from '@/composables/useI18n'
 import { isAuthStatus, primaryWindow, relativeAge } from '@/utils/quota'
+import { isDisrupted } from '@/utils/serviceStatus'
 import type { ProviderUsage, ServiceStatus } from '@/api/types'
 import codexMark from '@/assets/logos/codex-mark.png'
 import nexronLogo from '@/assets/logos/nexron_logo.svg'
@@ -40,6 +41,10 @@ const tabs = computed<Array<{ id: ViewId; label: string; icon: LucideIcon }>>(()
 const activeIndex = computed(() => tabs.value.findIndex((tab) => tab.id === view))
 
 const claudeStatus = computed(() => serviceStatuses.find((status) => status.provider === 'claude'))
+// Codex has no card of its own, so its status only takes room up here while it is disrupted.
+const codexDisruption = computed(() =>
+  serviceStatuses.find((status) => status.provider === 'codex' && isDisrupted(status)),
+)
 
 const codexLine = computed(() => {
   if (!codex) return undefined
@@ -77,6 +82,7 @@ const codexLine = computed(() => {
 
     <template v-else>
       <ServiceStatusBadge v-if="claudeStatus" :status="claudeStatus" />
+      <ServiceStatusBadge v-if="codexDisruption" :status="codexDisruption" />
       <span
         v-if="codexLine"
         class="glass flex h-[34px] min-w-0 items-center gap-2 rounded-full! px-3.5 text-[13px] font-[500] text-ink-muted"

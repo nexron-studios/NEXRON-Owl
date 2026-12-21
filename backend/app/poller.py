@@ -11,6 +11,7 @@ import httpx
 from .claude_accounts import ClaudeAccount, discover_claude_accounts
 from .cli_refresh import CliRefresher
 from .config import Settings
+from .last_good import load_last_good, save_last_good
 from .models import AccountInfo, ProviderUsage, UsageResponse
 from .normalize import now
 from .providers import ClaudeProvider, CodexProvider, DemoProvider, Provider, build_error
@@ -141,6 +142,7 @@ class UsagePoller:
             headers={"User-Agent": _USER_AGENT},
             follow_redirects=True,
         )
+        self._restore_last_good()
         await self.refresh(force=True)
         self._task = asyncio.create_task(self._loop(), name="usage-poller")
 
@@ -163,6 +165,16 @@ class UsagePoller:
         if self._client is not None:
             await self._client.aclose()
             self._client = None
+
+    def _restore_last_good(self) -> None:
+        if self._settings.demo_mode:
+            return
+        # Only logins that still exist, under their current name.
+        by_key = {provider.key: provider for provider in self._providers}
+        for entry in load_last_good(self._settings.last_good_path):
+            provider = by_key.get(entry.key)
+            if provider is not None:
+                self._last_good[entry.key] = self._own(provider, entry)
 
     def _credential_stamp(self) -> tuple[float | None, ...]:
         """Änderungszeiten der Claude-Credentials, sofern es sie als Datei gibt.
@@ -269,6 +281,8 @@ class UsagePoller:
             )
             self._last_success_at = moment
             self._last_error = _describe_trouble(results)
+            if not self._settings.demo_mode and any(item.status == "ok" for item in results):
+                save_last_good(self._settings.last_good_path, list(self._last_good.values()))
             self._publish()
 
         # Erst außerhalb des Locks: Der Anstoß fragt den Anbieter danach selbst

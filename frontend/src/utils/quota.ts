@@ -60,7 +60,8 @@ export const tierLabel = (provider: ProviderUsage): string | null =>
 export const quotaBadge = (provider: ProviderUsage, backendDown: boolean): QuotaBadge | undefined => {
   if (isAuthStatus(provider.status) || isAuthStatus(provider.warning_status)) return 'signedOut'
   const primary = primaryWindow(provider)
-  if (primary && severityOf(primary.remaining_percent) === 'critical') return 'critical'
+  // Rounded like the figure on the card, so the badge never disagrees with it.
+  if (primary && severityOf(Math.round(primary.remaining_percent)) === 'critical') return 'critical'
   if (provider.stale || backendDown) return 'stale'
   if (provider.status === 'ok' && primary) return 'live'
   return undefined

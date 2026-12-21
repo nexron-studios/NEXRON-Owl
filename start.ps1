@@ -110,10 +110,18 @@ if (-not $backendReady) {
 
     Write-Step 'Installiere oder repariere die Backend-Pakete'
     & $python -m pip install -r $requirements --quiet
+    $installOk = $LASTEXITCODE -eq 0
+
+    & $python -c 'import fastapi, uvicorn, httpx, pydantic, pydantic_settings, psutil'
     if ($LASTEXITCODE -ne 0) { throw 'Backend-Pakete konnten nicht installiert werden.' }
 
-    & $python -c 'import fastapi, uvicorn, httpx, pydantic, pydantic_settings, psutil, winrt.windows.media.control'
-    if ($LASTEXITCODE -ne 0) { throw 'Backend-Pakete sind nach der Installation nicht importierbar.' }
+    # The media controls only feed the player; without them the rest still runs.
+    # shortcut: a pip run that fails on the winrt wheels installs nothing, so a
+    # fresh venv on such a Python still stops above; split requirements if that happens.
+    & $python -c 'import winrt.windows.media.control' 2>$null
+    if (-not $installOk -or $LASTEXITCODE -ne 0) {
+        Write-Warning 'Die Mediensteuerung liess sich nicht installieren. Der Player bleibt leer, alles andere laeuft.'
+    }
 }
 
 # --- Frontend ---------------------------------------------------------------

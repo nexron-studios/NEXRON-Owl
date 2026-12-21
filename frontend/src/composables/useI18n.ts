@@ -90,7 +90,7 @@ const DE = {
     "Der Grund ließ sich nicht bestimmen. Ein erneuter Versuch hilft oft.",
   "error.logs": "Logs nicht auswertbar.",
   "dashboard.noProviders":
-    "Kein Anbieter aktiv. In den Einstellungen wieder einschalten.",
+    "Melde dich in Claude Code an, oder schalte Claude in den Einstellungen wieder ein.",
   "dashboard.loading": "Kontingentdaten werden geladen",
   "provider.badge.live": "Live",
   "provider.badge.stale": "Zuletzt bekannt",
@@ -312,7 +312,7 @@ const EN: Record<TranslationKey, string> = {
   "error.unexpectedHint":
     "The cause could not be determined. Trying again often helps.",
   "error.logs": "Could not analyse logs.",
-  "dashboard.noProviders": "No provider enabled. Enable one in Settings.",
+  "dashboard.noProviders": "Sign in to Claude Code, or turn Claude back on in Settings.",
   "dashboard.loading": "Loading quota data",
   "provider.badge.live": "Live",
   "provider.badge.stale": "Last known",

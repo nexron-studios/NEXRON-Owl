@@ -86,21 +86,6 @@ const range = computed(() =>
     : '',
 )
 
-// Der Titel trägt, was auf der Kopfzeile keinen Platz hat: Lage, Spanne und
-// die gefühlte Temperatur.
-const title = computed(() => {
-  const lines = [condition.value, range.value]
-  if (report.feels_like !== null) {
-    lines.push(
-      t('weather.feelsLike', {
-        value: formatTemperature(locale.value, report.feels_like),
-      }),
-    )
-  }
-  if (icy.value) lines.push(t('weather.icy'))
-  return lines.filter(Boolean).join(' · ')
-})
-
 const details = computed(() => {
   const parts = hasRange.value ? [`↑ ${high.value} ↓ ${low.value}`] : []
   if (report.feels_like !== null) {

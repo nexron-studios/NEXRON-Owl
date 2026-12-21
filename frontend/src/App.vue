@@ -21,7 +21,7 @@ import SettingsView from '@/views/SettingsView.vue'
 const FALLBACK_AMBIENT = ['var(--color-blue)', 'var(--color-coral)'] as const
 
 const { settings } = useSettings()
-const { usage, health, providers, accountTones, isDemo, loading, backendError, load, apply } =
+const { usage, health, providers, accountTones, isDemo, loading, backendError, backendHint, load, apply } =
   useUsage()
 // Header and dashboard show the same state, one request for both.
 const { serviceStatuses } = useServiceStatus()
@@ -50,7 +50,11 @@ const view = ref<ViewId>(viewFromHash())
 
 const claudeProviders = computed(() => providers.value.filter((provider) => provider.id === 'claude'))
 const codex = computed(() => providers.value.find((provider) => provider.id === 'codex'))
-const claudeSlots = computed(() => (settings.value.enabledProviders.claude ? 2 : 0))
+/** Placeholder cards while the first fetch runs; most setups have one or two logins. */
+const CLAUDE_PLACEHOLDER_SLOTS = 2
+const claudeSlots = computed(() =>
+  settings.value.enabledProviders.claude ? CLAUDE_PLACEHOLDER_SLOTS : 0,
+)
 
 const shellStyle = computed(() => ({
   '--ambient-1': ambient.value?.[0] ?? FALLBACK_AMBIENT[0],
@@ -123,9 +127,9 @@ watch(
         :providers="claudeProviders"
         :account-tones="accountTones"
         :backend-error="backendError"
+        :backend-hint="backendHint"
         :loading="loading"
         :placeholder-count="claudeSlots"
-        :service-statuses="serviceStatuses"
         :media-session="media.session.value"
         :last-media-session="media.lastSession.value"
         :media-state="media.state.value"
