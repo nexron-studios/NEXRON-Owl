@@ -27,7 +27,12 @@ def _lookup(device: object, key: str) -> object | None:
 
 def _container_of(device: object) -> object | None:
     value = _lookup(device, _CONTAINER_ID_PROPERTY)
-    return None if value is None else unbox_guid(value)
+    if value is None:
+        return None
+    try:
+        return unbox_guid(value)
+    except TypeError:  # not a GUID; the device just keeps its own name
+        return None
 
 
 async def _find(aqs_filter: str, properties: list[str]) -> list[object]:
@@ -59,10 +64,9 @@ def _battery_of(device: object, classic_names: dict[object, str]) -> DeviceBatte
         return None
     try:
         percent = unbox_uint8(value)
-        container = _container_of(device)
-    except TypeError:  # a property of an unexpected type; skip only this device
+    except TypeError:  # not a byte; skip only this device
         return None
     # 255 and other values above 100 mean "unknown".
     if percent > 100:
         return None
-    return DeviceBattery(name=classic_names.get(container) or device.name, percent=percent)
+    return DeviceBattery(name=classic_names.get(_container_of(device)) or device.name, percent=percent)

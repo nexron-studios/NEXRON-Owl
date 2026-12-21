@@ -159,11 +159,13 @@ class BatteryService:
             if entry is None:
                 return None
             level, seen_at = entry
+            is_stale = not is_away and stamp - seen_at > AWAY_AFTER
             # A pod back in the case goes silent while the other keeps reporting.
-            # Worn pods report the closed case as "not reported", so its last level stays.
-            if part != "case" and not is_away and stamp - seen_at > AWAY_AFTER:
+            if is_stale and part != "case":
                 return None
-            return BatteryLevel(percent=level.percent, is_charging=level.is_charging)
+            # Worn pods report the closed case as "not reported": its last level
+            # stays, but whether it still charges is unknown.
+            return BatteryLevel(percent=level.percent, is_charging=level.is_charging and not is_stale)
 
         return AirPodsReading(
             status=status,

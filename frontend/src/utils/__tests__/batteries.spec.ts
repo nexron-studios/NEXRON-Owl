@@ -14,13 +14,10 @@ describe('phoneOf', () => {
       { name: 'Jonas iPhone', percent: 87 },
     ]
 
-    expect(phoneOf(devices)).toEqual({ percent: 87, label: undefined })
+    expect(phoneOf(devices)).toEqual({ name: 'Jonas iPhone', percent: 87 })
   })
 
-  it('should show another device under its own name', () => {
-    expect(phoneOf([{ name: 'MX Master 3', percent: 40 }])).toEqual({
-      percent: 40,
-      label: 'MX Master 3',
-    })
+  it('should never pass a mouse off as the phone', () => {
+    expect(phoneOf([{ name: 'MX Master 3', percent: 40 }])).toBeUndefined()
   })
 })

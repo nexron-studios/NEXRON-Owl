@@ -164,3 +164,16 @@ def test_switched_off_reads_nothing(tmp_path) -> None:
     response = asyncio.run(service.current())
 
     assert (response.airpods.status, response.devices) == ("disabled", [])
+
+
+def test_a_case_not_heard_for_long_keeps_its_level_but_not_its_charging(service: BatteryService, monkeypatch) -> None:
+    service.start()
+    clock = [datetime(2026, 12, 22, 10, 0, tzinfo=timezone.utc)]
+    monkeypatch.setattr(batteries, "now", lambda: clock[0])
+    service._watcher.handler(None, advert([0, 80, 75, 0x80 | 60], OWN_ADDRESS))
+    clock[0] += timedelta(hours=5)
+    service._watcher.handler(None, advert([0, 70, 68, 0x7F], OWN_ADDRESS))
+
+    case = asyncio.run(service.current()).airpods.case
+
+    assert (case.percent, case.is_charging) == (60, False)

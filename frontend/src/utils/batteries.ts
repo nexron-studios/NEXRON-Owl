@@ -5,13 +5,9 @@ export const LOW_BATTERY_PERCENT = 20
 
 export const isLow = (percent: number): boolean => percent <= LOW_BATTERY_PERCENT
 
-const isIphone = (device: DeviceBattery): boolean => /iphone/i.test(device.name)
-
-/** The iPhone first; a renamed phone or another device still shows, under its own name. */
-export const phoneOf = (
-  devices: DeviceBattery[],
-): { percent: number; label?: string } | undefined => {
-  const device = devices.find(isIphone) ?? devices[0]
-  if (!device) return undefined
-  return { percent: device.percent, label: isIphone(device) ? undefined : device.name }
-}
+/**
+ * The iPhone among the devices Windows reports a battery for. Matched by name,
+ * so a keyboard or mouse never passes for it.
+ */
+export const phoneOf = (devices: DeviceBattery[]): DeviceBattery | undefined =>
+  devices.find((device) => /iphone/i.test(device.name))

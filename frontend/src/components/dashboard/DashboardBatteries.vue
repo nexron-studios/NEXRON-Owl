@@ -98,11 +98,7 @@ const percentOf = (level: BatteryLevel | null | undefined): string =>
       </div>
 
       <span class="mt-[18px] mb-[26px] w-px self-stretch bg-white/10" aria-hidden="true" />
-      <BatteryDevice
-        :percent="phone?.percent"
-        :sprite="iphone"
-        :label="phone?.label ?? t('batteries.phone')"
-      />
+      <BatteryDevice :percent="phone?.percent" :sprite="iphone" :label="t('batteries.phone')" />
     </div>
 
     <footer class="mt-1 flex min-h-[15px] justify-between gap-2 text-[11px] whitespace-nowrap text-ink-subtle">
