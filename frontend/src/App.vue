@@ -106,7 +106,7 @@ watch(
       :class="{ 'brightness-[0.62] saturate-[0.9]': settings.nightMode }"
       :style="shellStyle"
     >
-      <AmbientBackdrop :is-dimmed="media.state.value !== 'active' || Boolean(backendError)" />
+      <AmbientBackdrop :is-dimmed="media.state.value !== 'active'" />
       <div
         class="grid size-full max-h-[800px] max-w-[1280px] grid-rows-[38px_minmax(0,1fr)] gap-3 px-4 pt-3.5 pb-4"
       >
