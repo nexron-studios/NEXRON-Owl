@@ -1,6 +1,6 @@
 """Wetter für die Kopfzeile: Standort über die IP, Werte von Open-Meteo.
 
-Das ist die einzige Stelle, an der TokenScope einen Dienst kontaktiert, der
+Das ist die einzige Stelle, an der Owl einen Dienst kontaktiert, der
 nichts mit dem Kontingent zu tun hat. Deshalb bleibt sie eng gefasst: zwei
 Anbieter ohne Schlüssel, ein Zwischenspeicher, und ein Schalter, der alles
 abstellt (``weather_enabled``).
@@ -26,7 +26,7 @@ from .normalize import now, parse_timestamp
 
 logger = logging.getLogger(__name__)
 
-_USER_AGENT = "nexron-tokenscope/0.2 (local dashboard)"
+_USER_AGENT = "nexron-owl/0.3 (local dashboard)"
 
 #: Die IP wechselt selten, der Ort noch seltener – einmal am Tag genügt.
 LOCATION_TTL = timedelta(hours=12)

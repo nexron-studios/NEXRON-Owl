@@ -53,8 +53,8 @@ zentriert und auf 1280 × 800 begrenzt.
 ## Schnellstart
 
 ```bash
-git clone https://github.com/nexron-studios/nexron-TokenScope.git
-cd nexron-TokenScope
+git clone https://github.com/nexron-studios/NEXRON-Owl.git
+cd NEXRON-Owl
 ./start.sh        # Windows: .\start.ps1
 ```
 
@@ -240,8 +240,8 @@ Kiosk-Start im Vollbild bleibt davon unberührt.
 ![Einstellungen mit vertikaler Bereichsleiste](docs/screenshots/einstellungen.webp)
 
 Projektnamen werden über beide Quellen hinweg vereinheitlicht: Claude legt
-Ordner mit slugifiziertem Pfad an (`c--me-dev-projects-nexron-tokenscope`),
-Codex nennt das echte Arbeitsverzeichnis (`nexron-TokenScope`). Ohne
+Ordner mit slugifiziertem Pfad an (`c--me-dev-projects-nexron-owl`),
+Codex nennt das echte Arbeitsverzeichnis (`nexron-owl`). Ohne
 Normalisierung stünde dasselbe Projekt zweimal in der Auswertung. Modell-IDs
 werden nur nach bekannten Mustern gekürzt (`claude-opus-4-5-20251101` →
 *Opus 4.5*); was nicht passt, steht unverändert da.
@@ -322,7 +322,7 @@ Der erste Lauf baut die Hülle mit `cargo`; das dauert einige Minuten und
 braucht [Rust](https://rustup.rs). <kbd>F11</kbd> schaltet den Vollbildmodus
 um, <kbd>Esc</kbd> führt heraus, <kbd>Alt</kbd>+<kbd>F4</kbd> beendet.
 
-Die gebaute `nexron-tokenscope-desktop.exe` lässt sich auch direkt verknüpfen
+Die gebaute `nexron-owl-desktop.exe` lässt sich auch direkt verknüpfen
 (Argumente `--monitor`, `--port`, `--windowed`, `--on-top`, `--root`,
 `--no-backend`, `--list-monitors`; jeweils auch als
 `NEXRON_TOKENSCOPE_DESKTOP_*`-Variable). Sie baut das Frontend nicht selbst –
@@ -341,21 +341,21 @@ Startverlauf steht in
 
 ```ini
 [Unit]
-Description=NEXRON-TokenScope (lokal)
+Description=NEXRON-Owl (lokal)
 After=network.target
 
 [Service]
 User=pi
-WorkingDirectory=/home/pi/nexron-TokenScope
-ExecStart=/home/pi/nexron-TokenScope/start.sh
+WorkingDirectory=/home/pi/NEXRON-Owl
+ExecStart=/home/pi/NEXRON-Owl/start.sh
 Restart=on-failure
 
 [Install]
 WantedBy=default.target
 ```
 
-Ablegen unter `~/.config/systemd/user/nexron-tokenscope.service`, dann
-`systemctl --user enable --now nexron-tokenscope`.
+Ablegen unter `~/.config/systemd/user/nexron-owl.service`, dann
+`systemctl --user enable --now nexron-owl`.
 
 </details>
 

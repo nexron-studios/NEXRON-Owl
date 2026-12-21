@@ -52,7 +52,7 @@ async function request<T>(
   try {
     response = await fetch(`${BASE}${path}`, {
       signal,
-      // TokenScope liefert Live-Daten. Besonders WebView2 darf einen bereits
+      // Owl liefert Live-Daten. Besonders WebView2 darf einen bereits
       // verwendeten GET wie `/api/usage?refresh=true` nicht wiederverwenden.
       cache: 'no-store',
       method: body === undefined ? 'GET' : 'POST',

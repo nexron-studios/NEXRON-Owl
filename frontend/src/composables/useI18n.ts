@@ -110,7 +110,7 @@ const DE = {
     "Der Dienst läuft, lehnt die Anfrage aber ab. Details stehen im Backend-Log.",
   "error.invalid": "Ungültige Antwort vom Backend",
   "error.invalidHint":
-    "Es kam kein gültiges JSON zurück. Läuft auf Port 8787 wirklich NEXRON-TokenScope?",
+    "Es kam kein gültiges JSON zurück. Läuft auf Port 8787 wirklich Owl?",
   "error.unexpectedLoad": "Unerwarteter Fehler beim Laden",
   "error.unexpectedHint":
     "Der Grund ließ sich nicht bestimmen. Ein erneuter Versuch hilft oft.",
@@ -359,7 +359,7 @@ const EN: Record<TranslationKey, string> = {
     "The service is running but rejected the request. See the backend log for details.",
   "error.invalid": "Invalid backend response",
   "error.invalidHint":
-    "The response was not valid JSON. Check whether NEXRON-TokenScope is actually running on port 8787.",
+    "The response was not valid JSON. Check whether Owl is actually running on port 8787.",
   "error.unexpectedLoad": "Unexpected loading error",
   "error.unexpectedHint":
     "The cause could not be determined. Trying again often helps.",

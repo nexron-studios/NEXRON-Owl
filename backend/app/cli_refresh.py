@@ -1,6 +1,6 @@
 """Stößt die Anbieter-CLI an, wenn deren Zugriffstoken abgelaufen ist.
 
-TokenScope erneuert Token grundsätzlich nicht selbst: Es liest keinen
+Owl erneuert Token grundsätzlich nicht selbst: Es liest keinen
 ``refresh_token`` und schreibt nie in die Credentials. Erneuern darf nur, wer
 den Token ausgestellt hat – die CLI. Nach einem Neustart des Rechners ist der
 Token regelmäßig abgelaufen, und bis dahin half nur, von Hand ein Terminal zu

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Startet NEXRON-TokenScope lokal (Linux/macOS, u. a. Raspberry Pi).
+# Startet NEXRON-Owl lokal (Linux/macOS, u. a. Raspberry Pi).
 #
 #   ./start.sh          Backend + gebautes Frontend auf einem Port
 #   ./start.sh --dev    zusaetzlich Vite-Dev-Server mit Hot-Reload auf 5173

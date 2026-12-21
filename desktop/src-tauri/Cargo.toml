@@ -1,7 +1,7 @@
 [package]
-name = "nexron-tokenscope-desktop"
+name = "nexron-owl-desktop"
 version = "0.1.0"
-description = "Desktop-Hülle für NEXRON-TokenScope"
+description = "Desktop-Hülle für NEXRON-Owl"
 authors = ["NEXRON"]
 edition = "2021"
 rust-version = "1.77"

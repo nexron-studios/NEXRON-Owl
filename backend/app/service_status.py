@@ -39,7 +39,7 @@ from .normalize import now, parse_timestamp
 
 logger = logging.getLogger(__name__)
 
-_USER_AGENT = "nexron-tokenscope/0.2 (local dashboard)"
+_USER_AGENT = "nexron-owl/0.3 (local dashboard)"
 
 #: Unter einer Minute zu fragen bringt nichts – die Statusseiten werden von
 #: Menschen gepflegt, nicht von Messpunkten.

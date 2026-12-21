@@ -1,4 +1,4 @@
-# NEXRON-TokenScope
+# NEXRON-Owl
 
 Local dashboard for Claude Code / Codex quota. FastAPI backend in `backend/`
 (serves `frontend/dist` in production), Vue 3 + Vite + Tailwind 4 frontend in
@@ -16,6 +16,10 @@ reload; the backend stays on 8787 and serves `/api`).
   legacy, not the pattern. Migrate the rules for markup you are touching anyway
   and delete the block once it is empty — no blanket rewrites on sight.
 - Per-element runtime values come from `brandVars` as `:style` bindings.
+- **Some internal names keep `tokenscope` on purpose:** the Tauri identifier
+  `com.nexron.tokenscope`, the settings key `nexron-tokenscope:settings` and the
+  `NEXRON_TOKENSCOPE_` env prefix. Renaming them would drop the saved settings and
+  WebView data and break every existing `.env`. Only visible names say Owl.
 
 Everything else is loaded globally from `~/.claude/rules/brain/` — nothing to import
 here.

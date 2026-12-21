@@ -18,7 +18,7 @@ from .providers import ClaudeProvider, CodexProvider, DemoProvider, Provider, bu
 
 logger = logging.getLogger(__name__)
 
-_USER_AGENT = "nexron-tokenscope/0.2 (local dashboard)"
+_USER_AGENT = "nexron-owl/0.3 (local dashboard)"
 
 #: Wartezeit, wenn der Anbieter drosselt, aber kein `Retry-After` mitschickt.
 DEFAULT_RATE_LIMIT_COOLDOWN = 300.0
