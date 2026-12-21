@@ -1,26 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useNow } from '@vueuse/core'
 import { ChartColumn, LayoutGrid, RefreshCw, Settings, type LucideIcon } from '@lucide/vue'
 import ServiceStatusBadge from '@/components/ServiceStatusBadge.vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useI18n } from '@/composables/useI18n'
-import { isAuthStatus, primaryWindow, relativeAge, roundedPercent } from '@/utils/quota'
-import { isDisrupted } from '@/utils/serviceStatus'
-import type { ProviderUsage, ServiceStatus } from '@/api/types'
-import codexMark from '@/assets/logos/codex-mark.png'
+import type { ServiceStatus } from '@/api/types'
 import nexronLogo from '@/assets/logos/nexron_logo.svg'
 import owlLogo from '@/assets/logos/owl.svg'
 
 export type ViewId = 'dashboard' | 'logs' | 'settings'
 
-const { view, codex, serviceStatuses } = defineProps<{
+const { view } = defineProps<{
   view: ViewId
   loading: boolean
   demo: boolean
+  /** Claude and Codex only show whether they have issues right now, no quota. */
   serviceStatuses: ServiceStatus[]
-  /** Codex is only a line up here; its quota no longer gets a card. */
-  codex?: ProviderUsage
   backendError?: string
 }>()
 
@@ -29,8 +24,7 @@ defineEmits<{ navigate: [ViewId]; refresh: [] }>()
 /** Tab width plus the 2 px gap, the distance the active marker travels per tab. */
 const TAB_STEP_PX = 46
 
-const now = useNow({ interval: 60_000 })
-const { locale, t } = useI18n()
+const { t } = useI18n()
 
 const tabs = computed<Array<{ id: ViewId; label: string; icon: LucideIcon }>>(() => [
   { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutGrid },
@@ -39,27 +33,6 @@ const tabs = computed<Array<{ id: ViewId; label: string; icon: LucideIcon }>>(()
 ])
 
 const activeIndex = computed(() => tabs.value.findIndex((tab) => tab.id === view))
-
-const claudeStatus = computed(() => serviceStatuses.find((status) => status.provider === 'claude'))
-// Codex has no card of its own, so its status only takes room up here while it is disrupted.
-const codexDisruption = computed(() =>
-  serviceStatuses.find((status) => status.provider === 'codex' && isDisrupted(status)),
-)
-
-const codexLine = computed(() => {
-  if (!codex) return undefined
-  if (isAuthStatus(codex.status)) return t('header.codexSignedOut')
-  const primary = primaryWindow(codex)
-  return primary
-    ? t('header.codexLine', { value: roundedPercent(primary.remaining_percent) })
-    : t('header.codexNoData')
-})
-
-const codexAgeShort = computed(() =>
-  codex ? relativeAge(codex.fetched_at, now.value, locale.value, t('provider.justNow')) : '',
-)
-// A fresh value keeps its age in the tooltip, so the pill stays the size of its neighbours.
-const codexAge = computed(() => t('header.codexAge', { age: codexAgeShort.value }))
 </script>
 
 <template>
@@ -86,24 +59,7 @@ const codexAge = computed(() => t('header.codexAge', { age: codexAgeShort.value 
     </button>
 
     <template v-else>
-      <ServiceStatusBadge v-if="claudeStatus" :status="claudeStatus" />
-      <ServiceStatusBadge v-if="codexDisruption" :status="codexDisruption" />
-      <Tooltip v-if="codexLine">
-        <TooltipTrigger as-child>
-          <span
-            class="glass flex h-8 min-w-0 items-center gap-2 rounded-full! px-[13px] text-[12px] font-[500] whitespace-nowrap text-ink-muted"
-            tabindex="0"
-            :aria-label="`Codex ${codexLine}, ${codexAge}`"
-          >
-            <img :src="codexMark" class="-mr-0.5 size-4 rounded-[5px]" alt="" aria-hidden="true" />
-            <b class="font-[600] text-ink">Codex</b>
-            <span class="truncate tabular-nums">{{ codexLine }}</span>
-            <!-- Touch has no hover: an outdated value says so in the pill itself. -->
-            <span v-if="codex?.stale" class="truncate text-warn">{{ codexAgeShort }}</span>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">{{ codexAge }}</TooltipContent>
-      </Tooltip>
+      <ServiceStatusBadge v-for="status in serviceStatuses" :key="status.provider" :status />
       <span
         v-if="demo"
         class="glass flex h-8 items-center rounded-full! border-warn/35! px-[13px] text-[12px] font-[600] text-warn"

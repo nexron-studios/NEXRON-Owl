@@ -49,7 +49,6 @@ const viewFromHash = (): ViewId => {
 const view = ref<ViewId>(viewFromHash())
 
 const claudeProviders = computed(() => providers.value.filter((provider) => provider.id === 'claude'))
-const codex = computed(() => providers.value.find((provider) => provider.id === 'codex'))
 /** Placeholder cards while the first fetch runs; most setups have one or two logins. */
 const CLAUDE_PLACEHOLDER_SLOTS = 2
 const claudeSlots = computed(() =>
@@ -116,7 +115,6 @@ watch(
         :loading="loading"
         :demo="isDemo"
         :service-statuses="serviceStatuses"
-        :codex="codex"
         :backend-error="backendError"
         @navigate="navigate"
         @refresh="refreshNow"
