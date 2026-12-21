@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -9,8 +10,6 @@ from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from app.api import read_usage
-import tempfile
-
 from app.config import Settings
 from app.last_good import save_last_good
 from app.main import create_app

@@ -102,13 +102,18 @@ def image_content_type(data: bytes, declared: str) -> str:
 
 
 def pick_session_index(
-    app_ids: list[str], playing: list[bool], current_id: str | None
+    app_ids: list[str], playing: list[bool], current_id: str | None, shown_id: str | None = None
 ) -> int | None:
-    """Playing Spotify, any playing app, idle Spotify, Windows' current session, any."""
+    """Playing Spotify, any playing app, the app shown last, idle Spotify, Windows' current, any.
+
+    The app shown last comes before idle Spotify, so pausing a video keeps the
+    card (and the next Play) on that video.
+    """
     is_spotify = ["spotify" in app_id.lower() for app_id in app_ids]
     for wanted in (
         lambda i: playing[i] and is_spotify[i],
         lambda i: playing[i],
+        lambda i: app_ids[i] == shown_id,
         lambda i: is_spotify[i],
         lambda i: app_ids[i] == current_id,
     ):
@@ -116,6 +121,14 @@ def pick_session_index(
         if index is not None:
             return index
     return 0 if app_ids else None
+
+
+def _is_playing(session: WinSession) -> bool:
+    try:
+        return status_from_playback(int(session.get_playback_info().playback_status)) == "playing"
+    except OSError:
+        # A session can close between listing and asking it; it plays nothing then.
+        return False
 
 
 @dataclass(frozen=True)
@@ -138,6 +151,7 @@ class MediaService:
         self._manager: WinSessionManager | None = None
         self._lock = asyncio.Lock()
         self._snapshot: _Snapshot | None = None
+        self._shown_app_id: str | None = None
 
     async def current(self) -> MediaResponse:
         return (await self._fresh_snapshot()).response
@@ -196,11 +210,9 @@ class MediaService:
         current = self._manager.get_current_session()
         index = pick_session_index(
             [session.source_app_user_model_id for session in sessions],
-            [
-                status_from_playback(int(session.get_playback_info().playback_status)) == "playing"
-                for session in sessions
-            ],
+            [_is_playing(session) for session in sessions],
             current.source_app_user_model_id if current else None,
+            self._shown_app_id,
         )
         return None if index is None else sessions[index]
 
@@ -216,6 +228,7 @@ class MediaService:
         # that changes when the picture does.
         cover = await _read_cover(properties.thumbnail) if properties.thumbnail else None
         app_id = session.source_app_user_model_id
+        self._shown_app_id = app_id
 
         media = MediaSession(
             app_id=app_id,

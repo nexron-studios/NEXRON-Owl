@@ -100,8 +100,15 @@ if (-not (Test-Path $python)) {
 # Eine teilweise angelegte oder kopierte venv kann zwar einen Python-Interpreter
 # enthalten, aber trotzdem keine Projektpakete. Darum nicht nur die Existenz des
 # Interpreters pruefen, sondern die benoetigten Laufzeitmodule wirklich importieren.
-& $python -c 'import fastapi, uvicorn, httpx, pydantic, pydantic_settings, psutil, winrt.windows.media.control' 2>$null
+& $python -c 'import fastapi, uvicorn, httpx, pydantic, pydantic_settings, psutil' 2>$null
 $backendReady = $LASTEXITCODE -eq 0
+# The media controls only feed the player. They count as missing until one
+# install attempt failed for this requirements.txt; then the rest starts without them.
+$mediaMarker = Join-Path $backend '.venv\media-unavailable'
+& $python -c 'import winrt.windows.media.control' 2>$null
+$mediaReady = $LASTEXITCODE -eq 0
+$mediaGivenUp = (Test-Path $mediaMarker) -and ((Get-Item $mediaMarker).LastWriteTime -gt (Get-Item $requirements).LastWriteTime)
+if (-not $mediaReady -and -not $mediaGivenUp) { $backendReady = $false }
 
 if (-not $backendReady) {
     if (-not (Test-Path $requirements)) {
@@ -110,16 +117,15 @@ if (-not $backendReady) {
 
     Write-Step 'Installiere oder repariere die Backend-Pakete'
     & $python -m pip install -r $requirements --quiet
-    $installOk = $LASTEXITCODE -eq 0
 
     & $python -c 'import fastapi, uvicorn, httpx, pydantic, pydantic_settings, psutil'
     if ($LASTEXITCODE -ne 0) { throw 'Backend-Pakete konnten nicht installiert werden.' }
 
-    # The media controls only feed the player; without them the rest still runs.
     # shortcut: a pip run that fails on the winrt wheels installs nothing, so a
     # fresh venv on such a Python still stops above; split requirements if that happens.
     & $python -c 'import winrt.windows.media.control' 2>$null
-    if (-not $installOk -or $LASTEXITCODE -ne 0) {
+    if ($LASTEXITCODE -ne 0) {
+        Set-Content -Path $mediaMarker -Value 'winrt import failed after pip install'
         Write-Warning 'Die Mediensteuerung liess sich nicht installieren. Der Player bleibt leer, alles andere laeuft.'
     }
 }

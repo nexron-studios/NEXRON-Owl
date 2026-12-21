@@ -244,7 +244,7 @@ export function forcedMood(
 
 export function severityOfPrimary(provider: ProviderUsage): Severity {
   const primary = provider.windows.find((window) => window.primary) ?? provider.windows[0]
-  return primary ? severityOf(primary.remaining_percent) : 'ok'
+  return primary ? severityOf(Math.round(primary.remaining_percent)) : 'ok'
 }
 
 /** Restkontingent des Hauptfensters – bestimmt die Spiellaune. */

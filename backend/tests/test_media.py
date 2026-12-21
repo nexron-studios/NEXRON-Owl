@@ -83,6 +83,11 @@ class PickSessionTests(unittest.TestCase):
     def test_prefers_playing_spotify_over_another_playing_app(self) -> None:
         self.assertEqual(pick_session_index(["chrome.exe", "Spotify.exe"], [True, True], None), 1)
 
+    def test_keeps_the_paused_app_shown_last_over_idle_spotify(self) -> None:
+        self.assertEqual(
+            pick_session_index(["Spotify.exe", "chrome.exe"], [False, False], None, "chrome.exe"), 1
+        )
+
     def test_falls_back_to_the_current_then_the_first_session(self) -> None:
         self.assertEqual(pick_session_index(["a.exe", "b.exe"], [False, False], "b.exe"), 1)
         self.assertEqual(pick_session_index(["a.exe", "b.exe"], [False, False], None), 0)

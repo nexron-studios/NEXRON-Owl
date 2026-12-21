@@ -282,7 +282,9 @@ class UsagePoller:
             self._last_success_at = moment
             self._last_error = _describe_trouble(results)
             if not self._settings.demo_mode and any(item.status == "ok" for item in results):
-                save_last_good(self._settings.last_good_path, list(self._last_good.values()))
+                await asyncio.to_thread(
+                    save_last_good, self._settings.last_good_path, list(self._last_good.values())
+                )
             self._publish()
 
         # Erst außerhalb des Locks: Der Anstoß fragt den Anbieter danach selbst
