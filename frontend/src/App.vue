@@ -98,7 +98,7 @@ watch(
          The layout is drawn for the 1024 × 600 panel; a bigger window gets the same
          composition, centred and capped, instead of a player with an empty middle. -->
     <div
-      class="isolate grid h-dvh place-items-center overflow-hidden text-ink"
+      class="isolate grid h-dvh grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden text-ink"
       :class="{ 'brightness-[0.62] saturate-[0.9]': settings.nightMode }"
       :style="shellStyle"
     >

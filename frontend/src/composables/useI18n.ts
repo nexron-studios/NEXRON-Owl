@@ -7,7 +7,7 @@ const DE = {
   "nav.dashboard": "Übersicht",
   "nav.logs": "Verbrauch",
   "nav.settings": "Einstellungen",
-  "settings.weather": "Wetter in der Kopfzeile",
+  "settings.weather": "Wetter neben der Uhr",
   "settings.weatherHint":
     "Ort über die IP-Adresse, Werte von Open-Meteo. Aus heißt: keine Ortung, kein Abruf.",
   "weather.clear": "Klar",
@@ -139,7 +139,7 @@ const DE = {
   "settings.section.display": "Anzeige",
   "settings.section.displayHint": "Panel & Lesbarkeit",
   "settings.section.data": "Daten",
-  "settings.section.dataHint": "Intervall & Zeiträume",
+  "settings.section.dataHint": "Abholintervall",
   "settings.section.service": "Dienst",
   "settings.section.serviceHint": "Quellen & Diagnose",
   "settings.aria": "Einstellungsbereiche",
@@ -162,7 +162,7 @@ const DE = {
   "settings.off": "aus",
   "settings.accountsOf": "Logins von {provider}",
   "settings.accountsHint":
-    "Jeder Login hat ein eigenes Kontingent. Ausgeblendete fehlen auch im Verlauf und in der Auswertung.",
+    "Jeder Login hat ein eigenes Kontingent. Ausgeblendete fehlen auch in der Auswertung.",
   "settings.auto": "Automatisch aktualisieren",
   "settings.autoHint": "Das Backend pollt unabhängig davon weiter",
   "settings.interval": "Abholintervall",
@@ -230,7 +230,7 @@ const EN: Record<TranslationKey, string> = {
   "nav.dashboard": "Dashboard",
   "nav.logs": "Usage",
   "nav.settings": "Settings",
-  "settings.weather": "Weather in the header",
+  "settings.weather": "Weather next to the clock",
   "settings.weatherHint":
     "Location from your IP address, readings from Open-Meteo. Off means no lookup at all.",
   "weather.clear": "Clear",
@@ -360,7 +360,7 @@ const EN: Record<TranslationKey, string> = {
   "settings.section.display": "Display",
   "settings.section.displayHint": "Panel & readability",
   "settings.section.data": "Data",
-  "settings.section.dataHint": "Intervals & ranges",
+  "settings.section.dataHint": "Fetch interval",
   "settings.section.service": "Service",
   "settings.section.serviceHint": "Sources & diagnostics",
   "settings.aria": "Settings sections",
@@ -382,7 +382,7 @@ const EN: Record<TranslationKey, string> = {
   "settings.off": "off",
   "settings.accountsOf": "{provider} logins",
   "settings.accountsHint":
-    "Each login has its own quota. Hidden ones are also left out of the history and the usage report.",
+    "Each login has its own quota. Hidden ones are also left out of the usage report.",
   "settings.auto": "Update automatically",
   "settings.autoHint": "The backend continues polling independently",
   "settings.interval": "Refresh interval",
