@@ -1,28 +1,48 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 interface Option<T> {
   value: T
   label: string
 }
 
-defineProps<{ label?: string; options: Option<number | string>[] }>()
+const { options } = defineProps<{ label?: string; options: Option<number | string>[] }>()
 
 const model = defineModel<number | string>({ required: true })
+
+const activeIndex = computed(() => options.findIndex((option) => option.value === model.value))
 </script>
 
 <template>
   <div>
-    <p v-if="label" class="caption">{{ label }}</p>
+    <p v-if="label" class="mb-1.5 text-[11px] font-[600] tracking-[0.02em] text-ink-muted uppercase">
+      {{ label }}
+    </p>
     <!-- Segmentierte Auswahl statt <select>: Ein natives Dropdown ist auf
          einem kapazitiven 7"-Panel kaum treffsicher bedienbar. -->
-    <div class="group" role="radiogroup" :aria-label="label">
+    <div
+      class="relative flex rounded-[var(--radius-inner)] border border-glass-edge bg-glass p-1"
+      role="radiogroup"
+      :aria-label="label"
+    >
+      <span
+        v-if="activeIndex >= 0"
+        class="absolute inset-y-1 left-1 rounded-[14px] bg-glass-strong shadow-[inset_0_1px_0_var(--color-glass-shine)] transition-transform duration-[250ms] ease-out-quart"
+        :style="{
+          width: `calc((100% - 0.5rem) / ${options.length})`,
+          transform: `translateX(${activeIndex * 100}%)`,
+        }"
+        aria-hidden="true"
+      />
+      <!-- 48 px – die Untergrenze für ein kapazitives 7"-Panel. -->
       <button
         v-for="option in options"
         :key="String(option.value)"
         type="button"
         role="radio"
         :aria-checked="model === option.value"
-        class="segment"
-        :class="{ active: model === option.value }"
+        class="relative min-h-12 flex-1 rounded-[14px] text-[13px] font-[600] transition-[color,transform] duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
+        :class="model === option.value ? 'text-ink' : 'text-ink-muted'"
         @click="model = option.value"
       >
         {{ option.label }}
@@ -30,46 +50,3 @@ const model = defineModel<number | string>({ required: true })
     </div>
   </div>
 </template>
-
-<style scoped>
-.caption {
-  margin-bottom: 0.4rem;
-  color: #bcbcc5;
-  font-size: 0.6875rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.group {
-  display: flex;
-  gap: 0.35rem;
-  border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 0.9rem;
-  background: rgb(255 255 255 / 3%);
-  padding: 0.3rem;
-}
-
-.segment {
-  flex: 1;
-  /* 48 px – die Untergrenze für ein kapazitives 7"-Panel. */
-  min-height: 3rem;
-  border: 0;
-  border-radius: 0.65rem;
-  background: transparent;
-  color: #ccccd3;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  touch-action: manipulation;
-  transition: background 140ms ease, color 140ms ease;
-}
-
-.segment:active {
-  background: rgb(255 255 255 / 6%);
-}
-
-.segment.active {
-  background: rgb(255 255 255 / 12%);
-  color: #fff;
-}
-</style>

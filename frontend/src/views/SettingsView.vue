@@ -116,47 +116,71 @@ const lastPoll = computed(() => {
     second: '2-digit',
   }).format(new Date(value))
 })
+
+// Offen im Netz oder nur lokal ist der einzige Fakt hier mit Tragweite,
+// deshalb wechseln Symbol und Farbe mit.
+const facts = computed(() => {
+  const isOpen = props.health?.loopback_only === false
+  return [
+    { label: t('settings.lastPoll'), value: lastPoll.value, icon: Clock, isWarning: false },
+    {
+      label: t('settings.backend'),
+      value: props.health ? `v${props.health.version}` : t('settings.unreachable'),
+      icon: Package,
+      isWarning: false,
+    },
+    {
+      label: t('settings.binding'),
+      value: isOpen ? t('settings.network') : t('settings.localhost'),
+      icon: isOpen ? Globe : Lock,
+      isWarning: isOpen,
+    },
+  ]
+})
 </script>
 
 <template>
-  <main class="view">
+  <main class="grid min-h-0 flex-1 grid-cols-[13.5rem_minmax(0,1fr)] gap-3">
     <!-- Vertikale Leiste statt Tab-Reihe: Auf 1024 × 600 bleibt so rechts
          voller Platz für die Bedienelemente, ohne dass gescrollt wird. -->
-    <nav class="rail" :aria-label="t('settings.aria')">
+    <nav class="flex flex-col gap-2" :aria-label="t('settings.aria')">
       <button
         v-for="entry in sections"
         :key="entry.id"
         type="button"
-        class="rail-item"
-        :class="{ active: section === entry.id }"
+        class="glass flex min-h-14 items-center gap-3 rounded-[var(--radius-inner)]! px-3.5 py-2.5 text-left transition-[background-color,color,transform] duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
+        :class="section === entry.id ? 'bg-glass-strong! text-ink' : 'text-ink-muted'"
         :aria-current="section === entry.id ? 'true' : undefined"
         @click="section = entry.id"
       >
-        <component :is="entry.icon" class="rail-icon" aria-hidden="true" />
-        <span class="rail-text">
-          <span class="rail-label">{{ entry.label }}</span>
-          <span class="rail-hint">{{ entry.hint }}</span>
+        <component :is="entry.icon" class="size-[18px] flex-none" aria-hidden="true" />
+        <span class="flex min-w-0 flex-col gap-0.5">
+          <span class="text-[14px] font-[600]">{{ entry.label }}</span>
+          <span class="text-[11px] font-[500] text-ink-muted">{{ entry.hint }}</span>
         </span>
       </button>
 
       <button
         type="button"
-        class="rail-item reset"
-        :class="{ armed: resetPending }"
+        class="glass mt-auto flex min-h-14 items-center gap-3 rounded-[var(--radius-inner)]! border-crit/30! px-3.5 py-2.5 text-left transition-[background-color,color,transform] duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
+        :class="resetPending ? 'bg-crit/16! text-crit' : 'text-ink-muted'"
         @click="handleReset"
         @blur="resetPending = false"
       >
-        <RotateCcw class="rail-icon" aria-hidden="true" />
-        <span class="rail-text">
-          <span class="rail-label">{{ resetPending ? t('settings.confirm') : t('settings.reset') }}</span>
-          <span class="rail-hint">{{ t('settings.localOnly') }}</span>
+        <RotateCcw class="size-[18px] flex-none" aria-hidden="true" />
+        <span class="flex min-w-0 flex-col gap-0.5">
+          <span class="text-[14px] font-[600]">{{ resetPending ? t('settings.confirm') : t('settings.reset') }}</span>
+          <span class="text-[11px] font-[500] text-ink-muted">{{ t('settings.localOnly') }}</span>
         </span>
       </button>
     </nav>
 
-    <section class="pane">
+    <section
+      :key="section"
+      class="glass grid animate-in content-start gap-x-4 gap-y-3 overflow-y-auto px-4 py-4 duration-150 fade-in grid-cols-2"
+    >
       <template v-if="section === 'anzeige'">
-        <div class="stack">
+        <div class="flex min-w-0 flex-col gap-2.5">
           <TouchToggle
             v-model="settings.nightMode"
             :label="t('settings.night')"
@@ -182,8 +206,8 @@ const lastPoll = computed(() => {
             :label="t('settings.windowSize')"
             :options="windowSizes"
           />
-          <p class="note">
-            <Info class="note-icon" aria-hidden="true" />
+          <p class="flex gap-2 text-[12px] leading-[1.4] font-[500] text-ink-muted">
+            <Info class="mt-0.5 size-3.5 flex-none" aria-hidden="true" />
             <span>{{ windowSizeHint }}</span>
           </p>
         </div>
@@ -192,7 +216,7 @@ const lastPoll = computed(() => {
       </template>
 
       <template v-else-if="section === 'daten'">
-        <div class="stack">
+        <div class="flex min-w-0 flex-col gap-2.5">
           <TouchToggle
             v-model="settings.autoRefresh"
             :label="t('settings.auto')"
@@ -204,55 +228,54 @@ const lastPoll = computed(() => {
             :options="INTERVALS"
           />
         </div>
-
       </template>
 
       <template v-else>
-        <div class="stack">
-          <p class="caption">{{ t('settings.sources') }}</p>
-          <ul class="sources">
-            <li v-for="(available, key) in health?.sources ?? {}" :key="key">
-              <span class="mark" :class="available ? 'on' : 'off'" aria-hidden="true">
+        <div class="flex min-w-0 flex-col gap-2.5">
+          <p class="text-[11px] font-[600] tracking-[0.02em] text-ink-muted uppercase">{{ t('settings.sources') }}</p>
+          <ul class="grid gap-2">
+            <li
+              v-for="(available, key) in health?.sources ?? {}"
+              :key="key"
+              class="flex items-center gap-2.5 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-3.5 py-2.5 text-[13px] font-[600] text-ink"
+            >
+              <span
+                class="grid size-[18px] flex-none place-items-center rounded-full"
+                :class="available ? 'bg-ok/18 text-ok' : 'bg-crit/18 text-crit'"
+                aria-hidden="true"
+              >
                 <component :is="available ? Check : X" class="size-3" :stroke-width="3" />
               </span>
               {{ sourceLabel(key) }}
-              <span class="source-state">{{ available ? t('settings.present') : t('settings.missing') }}</span>
+              <span class="ml-auto text-[12px] font-[500] text-ink-muted">
+                {{ available ? t('settings.present') : t('settings.missing') }}
+              </span>
             </li>
           </ul>
         </div>
 
-        <div class="stack">
-          <dl class="facts">
-            <div>
-              <dt><Clock class="fact-icon" aria-hidden="true" />{{ t('settings.lastPoll') }}</dt>
-              <dd>{{ lastPoll }}</dd>
-            </div>
-            <div>
-              <dt><Package class="fact-icon" aria-hidden="true" />{{ t('settings.backend') }}</dt>
-              <dd>{{ health ? `v${health.version}` : t('settings.unreachable') }}</dd>
-            </div>
-            <div>
-              <!-- Offen im Netz oder nur lokal ist der einzige Fakt hier mit
-                   Tragweite – deshalb wechselt auch das Symbol mit. -->
-              <dt>
-                <component
-                  :is="health?.loopback_only === false ? Globe : Lock"
-                  class="fact-icon"
-                  aria-hidden="true"
-                />{{ t('settings.binding') }}
+        <div class="flex min-w-0 flex-col gap-2.5">
+          <dl class="grid">
+            <div
+              v-for="fact in facts"
+              :key="fact.label"
+              class="flex items-center justify-between gap-3 border-b border-glass-edge py-2.5 last:border-b-0"
+            >
+              <dt class="flex items-center gap-2 text-[12px] font-[500] text-ink-muted">
+                <component :is="fact.icon" class="size-3.5 flex-none" aria-hidden="true" />{{ fact.label }}
               </dt>
-              <dd :class="{ warn: health && !health.loopback_only }">
-                {{ health?.loopback_only === false ? t('settings.network') : t('settings.localhost') }}
+              <dd class="text-[13px] font-[600] tabular-nums" :class="fact.isWarning ? 'text-warn' : 'text-ink'">
+                {{ fact.value }}
               </dd>
             </div>
           </dl>
 
-          <p v-if="health?.last_poll_error" class="note warn">
-            <TriangleAlert class="note-icon" aria-hidden="true" />
+          <p v-if="health?.last_poll_error" class="flex gap-2 text-[12px] leading-[1.4] font-[500] text-warn">
+            <TriangleAlert class="mt-0.5 size-3.5 flex-none" aria-hidden="true" />
             <span>{{ health.last_poll_error }}</span>
           </p>
-          <p class="note">
-            <ShieldCheck class="note-icon" aria-hidden="true" />
+          <p class="flex gap-2 text-[12px] leading-[1.4] font-[500] text-ink-muted">
+            <ShieldCheck class="mt-0.5 size-3.5 flex-none" aria-hidden="true" />
             <span>{{ t('settings.tokenNote') }}</span>
           </p>
         </div>
@@ -260,197 +283,3 @@ const lastPoll = computed(() => {
     </section>
   </main>
 </template>
-
-<style scoped>
-.view {
-  display: grid;
-  grid-template-columns: 13.5rem minmax(0, 1fr);
-  gap: 0.75rem;
-  flex: 1;
-  min-height: 0;
-}
-
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.rail-item {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 3.5rem;
-  border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 0.9rem;
-  background: rgb(255 255 255 / 3%);
-  color: #ccccd3;
-  padding: 0.55rem 0.85rem;
-  text-align: left;
-  touch-action: manipulation;
-  transition: background 140ms ease, color 140ms ease;
-}
-
-.rail-item.active {
-  background: rgb(255 255 255 / 11%);
-  color: #fff;
-}
-
-.rail-item.reset {
-  margin-top: auto;
-  border-color: rgb(208 59 59 / 25%);
-}
-
-.rail-item.reset.armed {
-  background: rgb(208 59 59 / 14%);
-  color: #f8c8c8;
-}
-
-.rail-icon {
-  width: 1.1rem;
-  height: 1.1rem;
-  flex: none;
-}
-
-.rail-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.rail-label {
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.rail-hint {
-  color: #b2b2bb;
-  font-size: 0.6875rem;
-}
-
-.pane {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-  align-content: start;
-  overflow-y: auto;
-  border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 1.25rem;
-  background: #16161a;
-  padding: 0.9rem 1rem;
-}
-
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  min-width: 0;
-}
-
-.caption {
-  color: #bcbcc5;
-  font-size: 0.6875rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.sources {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.sources li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  border: 1px solid rgb(255 255 255 / 7%);
-  border-radius: 0.7rem;
-  color: #ececef;
-  font-size: 0.8125rem;
-  padding: 0.55rem 0.75rem;
-}
-
-.mark {
-  display: grid;
-  place-items: center;
-  width: 1.1rem;
-  height: 1.1rem;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-
-.mark.on {
-  background: rgb(12 163 12 / 18%);
-  color: #4fbd4f;
-}
-
-.mark.off {
-  background: rgb(208 59 59 / 18%);
-  color: #e07d7d;
-}
-
-.source-state {
-  margin-left: auto;
-  color: #bababf;
-  font-size: 0.75rem;
-}
-
-.facts {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.facts div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border-bottom: 1px solid rgb(255 255 255 / 6%);
-  padding-bottom: 0.35rem;
-}
-
-.facts dt {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #bcbcc5;
-  font-size: 0.75rem;
-}
-
-.fact-icon {
-  width: 0.875rem;
-  height: 0.875rem;
-  flex: none;
-  opacity: 0.75;
-}
-
-.facts dd {
-  color: #f4f4f6;
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.note {
-  display: flex;
-  gap: 0.45rem;
-  color: #b2b2bb;
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
-
-/* Das Symbol sitzt auf der ersten Zeile, nicht mittig zum ganzen Absatz. */
-.note-icon {
-  width: 0.875rem;
-  height: 0.875rem;
-  flex: none;
-  margin-top: 0.1rem;
-  opacity: 0.8;
-}
-
-.note.warn,
-.facts dd.warn {
-  color: #fab219;
-}
-</style>

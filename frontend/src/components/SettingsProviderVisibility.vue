@@ -51,16 +51,16 @@ const toggleAccount = (usage: ProviderUsage) => {
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-[0.55rem]">
-    <p class="text-[0.6875rem] font-extrabold uppercase tracking-[0.1em] text-[#bcbcc5]">
+  <div class="flex min-w-0 flex-col gap-2.5">
+    <p class="text-[11px] font-[600] tracking-[0.02em] text-ink-muted uppercase">
       {{ t('settings.providers') }}
     </p>
 
     <template v-for="id in PROVIDERS" :key="id">
       <button
         type="button"
-        class="flex min-h-[3.25rem] touch-manipulation items-center gap-[0.6rem] rounded-[0.9rem] border border-white/8 bg-white/3 px-[0.9rem]"
-        :class="settings.enabledProviders[id] ? 'text-[#f4f4f6]' : 'text-[#acacb6]'"
+        class="flex min-h-[3.25rem] items-center gap-2.5 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-3.5 transition-transform duration-[120ms] ease-out touch-manipulation active:scale-[0.98]"
+        :class="settings.enabledProviders[id] ? 'text-ink' : 'text-ink-subtle'"
         role="switch"
         :aria-checked="settings.enabledProviders[id]"
         @click="toggleProvider(id)"
@@ -71,8 +71,8 @@ const toggleAccount = (usage: ProviderUsage) => {
           :provider="id"
           :size="22"
         />
-        <span class="text-sm font-bold">{{ BRANDS[id].name }}</span>
-        <span class="ml-auto flex items-center gap-[0.35rem] text-xs text-[#bababf]">
+        <span class="text-[14px] font-[600]">{{ BRANDS[id].name }}</span>
+        <span class="ml-auto flex items-center gap-1.5 text-[12px] font-[500] text-ink-muted">
           <component
             :is="settings.enabledProviders[id] ? Eye : EyeOff"
             class="size-[0.9rem] shrink-0"
@@ -84,31 +84,31 @@ const toggleAccount = (usage: ProviderUsage) => {
 
       <ul
         v-if="settings.enabledProviders[id] && loginsOf[id].length > 1"
-        class="ml-5 flex flex-col gap-[0.4rem] border-l border-white/8 pl-3"
+        class="ml-5 flex flex-col gap-2 border-l border-glass-edge pl-3"
         :aria-label="t('settings.accountsOf', { provider: BRANDS[id].name })"
       >
         <li v-for="usage in loginsOf[id]" :key="scopeOf(usage)">
           <button
             type="button"
-            class="flex min-h-[2.75rem] w-full touch-manipulation items-center gap-[0.6rem] rounded-[0.8rem] border border-white/7 px-[0.8rem] text-left"
-            :class="isAccountVisible(usage) ? 'text-[#f4f4f6]' : 'text-[#acacb6]'"
+            class="flex min-h-[2.75rem] w-full items-center gap-2.5 rounded-[14px] border border-glass-edge bg-glass px-3 text-left transition-transform duration-[120ms] ease-out touch-manipulation active:scale-[0.98]"
+            :class="isAccountVisible(usage) ? 'text-ink' : 'text-ink-subtle'"
             role="switch"
             :aria-checked="isAccountVisible(usage)"
             @click="toggleAccount(usage)"
           >
             <span class="flex min-w-0 flex-col">
-              <span class="text-[0.8125rem] font-bold">
+              <span class="text-[13px] font-[600]">
                 {{ usage.account?.name }}
-                <span v-if="usage.plan" class="font-normal text-[#bababf]">· {{ usage.plan }}</span>
+                <span v-if="usage.plan" class="font-[500] text-ink-muted">· {{ usage.plan }}</span>
               </span>
               <span
                 v-if="usage.account?.email"
-                class="truncate text-[0.6875rem] text-[#b2b2bb]"
+                class="truncate text-[11px] font-[500] text-ink-muted"
               >
                 {{ usage.account.email }}
               </span>
             </span>
-            <span class="ml-auto flex shrink-0 items-center gap-[0.35rem] text-xs text-[#bababf]">
+            <span class="ml-auto flex shrink-0 items-center gap-1.5 text-[12px] font-[500] text-ink-muted">
               <component
                 :is="isAccountVisible(usage) ? Eye : EyeOff"
                 class="size-[0.9rem] shrink-0"
@@ -121,8 +121,8 @@ const toggleAccount = (usage: ProviderUsage) => {
       </ul>
     </template>
 
-    <p v-if="hasAccountList" class="flex gap-[0.45rem] text-xs leading-[1.4] text-[#b2b2bb]">
-      <Info class="mt-[0.1rem] size-[0.875rem] flex-none opacity-80" aria-hidden="true" />
+    <p v-if="hasAccountList" class="flex gap-2 text-[12px] leading-[1.4] font-[500] text-ink-muted">
+      <Info class="mt-0.5 size-3.5 flex-none" aria-hidden="true" />
       <span>{{ t('settings.accountsHint') }}</span>
     </p>
   </div>

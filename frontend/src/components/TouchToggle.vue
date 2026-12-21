@@ -9,87 +9,24 @@ defineProps<{ label: string; hint?: string }>()
        11-px-Checkbox, aber immer eine 56 px hohe Zeile. -->
   <button
     type="button"
-    class="row"
+    class="flex min-h-14 w-full items-center justify-between gap-4 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-3.5 py-2.5 text-left transition-[background-color,transform] duration-[120ms] ease-out touch-manipulation active:scale-[0.98] active:bg-glass-strong"
     role="switch"
     :aria-checked="model"
     @click="model = !model"
   >
-    <span class="text">
-      <span class="label">{{ label }}</span>
-      <span v-if="hint" class="hint">{{ hint }}</span>
+    <span class="flex min-w-0 flex-col gap-0.5">
+      <span class="text-[14px] font-[600] text-ink">{{ label }}</span>
+      <span v-if="hint" class="text-[12px] leading-[1.3] font-[500] text-ink-muted">{{ hint }}</span>
     </span>
-    <span class="switch" :class="{ on: model }" aria-hidden="true">
-      <span class="knob" />
+    <span
+      class="relative h-8 w-14 flex-none rounded-full transition-colors duration-150 ease-out"
+      :class="model ? 'bg-ok' : 'bg-glass-strong'"
+      aria-hidden="true"
+    >
+      <span
+        class="absolute top-1 left-1 size-6 rounded-full bg-ink shadow-[0_2px_6px_rgb(0_0_0/0.3)] transition-transform duration-150 ease-out-quart"
+        :class="{ 'translate-x-6': model }"
+      />
     </span>
   </button>
 </template>
-
-<style scoped>
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  min-height: 3.5rem;
-  border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 0.9rem;
-  background: rgb(255 255 255 / 3%);
-  color: inherit;
-  padding: 0.55rem 0.9rem;
-  text-align: left;
-  touch-action: manipulation;
-  transition: background 140ms ease, border-color 140ms ease;
-}
-
-.row:active {
-  background: rgb(255 255 255 / 7%);
-}
-
-.text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.label {
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.hint {
-  color: #bababf;
-  font-size: 0.75rem;
-  line-height: 1.25;
-}
-
-.switch {
-  position: relative;
-  flex-shrink: 0;
-  width: 3.5rem;
-  height: 2rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 12%);
-  transition: background 180ms ease;
-}
-
-.switch.on {
-  background: #4c8f6f;
-}
-
-.knob {
-  position: absolute;
-  top: 0.25rem;
-  left: 0.25rem;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: #fff;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.switch.on .knob {
-  transform: translateX(1.5rem);
-}
-</style>
