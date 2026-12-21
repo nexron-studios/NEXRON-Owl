@@ -13,6 +13,8 @@ from .claude_accounts import ClaudeAccount
 from .config import Settings
 from .logs import LogStore
 from .media import MediaService
+from .batteries import BatteryService
+from .battery_models import BatteryResponse
 from .models import (
     HealthResponse,
     LogSummary,
@@ -154,6 +156,13 @@ async def read_service_status(request: Request) -> ServiceStatusResponse:
 async def read_system(request: Request) -> SystemStats:
     service: SystemStatsService = request.app.state.system_stats
     return await service.stats()
+
+
+@router.get("/batteries", response_model=BatteryResponse, summary="AirPods and iPhone battery")
+async def read_batteries(request: Request) -> BatteryResponse:
+    """``airpods.status`` says why no levels are there yet (no keys, Bluetooth off, waiting)."""
+    service: BatteryService = request.app.state.batteries
+    return await service.current()
 
 
 @router.get("/media", response_model=MediaResponse, summary="What is playing")

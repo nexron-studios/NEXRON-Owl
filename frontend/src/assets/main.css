@@ -137,6 +137,18 @@ body {
   }
 }
 
+/* The device sprites hold 97 frames of one full turn: it plays in the first
+   3 s of a 30 s loop, then the device rests facing front. */
+@keyframes device-turn {
+  0% {
+    background-position: 0 0;
+  }
+  10%,
+  100% {
+    background-position: 100% 0;
+  }
+}
+
 @keyframes skeleton-shimmer {
   to {
     background-position: -200% 0;

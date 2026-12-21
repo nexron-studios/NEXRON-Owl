@@ -230,3 +230,35 @@ export interface MediaSession {
 export interface MediaResponse {
   session: MediaSession | null
 }
+
+export type AirPodsStatus =
+  | 'unsupported'
+  | 'missing_keys'
+  | 'invalid_config'
+  | 'unavailable'
+  | 'waiting'
+  | 'seen'
+
+export interface BatteryLevel {
+  percent: number
+  is_charging: boolean
+}
+
+export interface AirPodsReading {
+  status: AirPodsStatus
+  left: BatteryLevel | null
+  right: BatteryLevel | null
+  case: BatteryLevel | null
+  /** Last advert from the own AirPods; old means they lie in the closed case. */
+  last_seen_at: string | null
+}
+
+export interface DeviceBattery {
+  name: string
+  percent: number
+}
+
+export interface BatteryResponse {
+  airpods: AirPodsReading
+  devices: DeviceBattery[]
+}

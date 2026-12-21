@@ -182,6 +182,7 @@ genau eine Kachel, nie das ganze Dashboard. Der `status` sagt, warum
 | `GET /api/media` | was gerade läuft (Windows-Mediensteuerung, Spotify bevorzugt), oder `session: null` |
 | `GET /api/media/cover` | Cover des laufenden Titels; `404`, wenn es keins gibt |
 | `POST /api/media/control` | `{"action": "play_pause" \| "next" \| "previous" \| "toggle_shuffle"}` |
+| `GET /api/batteries` | AirPods (links, rechts, Case) aus ihrer Bluetooth-Werbung und der iPhone-Akku aus Windows; die Schlüssel liest Owl aus der `config.json` des NEXRON-Akku-Widgets |
 | `GET /api/health` | Diagnose: gefundene Quellen, letzter Poll, Bindung |
 
 Schema und Beispielantworten stehen interaktiv unter
@@ -199,7 +200,7 @@ und der färbt sich nach dem laufenden Titel.
 
 Drei Ansichten, umgeschaltet oben rechts:
 
-- **Übersicht**, aufgeteilt in fünf Bereiche:
+- **Übersicht**, aufgeteilt in sechs Bereiche:
   - **Uhr und Wetter**: groß lesbar aus zwei Metern; das Wetter fehlt, solange
     der Dienst nicht erreichbar ist.
   - **PC**: drei Ringe für CPU, GPU und Arbeitsspeicher. Ab 90 % Last oder
@@ -208,6 +209,11 @@ Drei Ansichten, umgeschaltet oben rechts:
     Weiter, Zufall). Spielt nichts, zeigt er den zuletzt gehörten Titel.
   - **Claude-Kacheln**: eine je Login, mit Tarif (*Pro*, *Max 5×*, *Max 20×*),
     Restkontingent je Fenster und Reset-Countdown.
+  - **Akkus**: AirPods links, rechts und Case plus das iPhone, je als Ring.
+    Ab 20 % wird der Ring rot, ein Blitz zeigt das Laden. Liegen die AirPods im
+    geschlossenen Case, steht dort der letzte Stand. Owl liest dieselbe
+    `config.json` wie das NEXRON-Akku-Widget; fehlen dort die Schlüssel, sagt
+    die Karte, was einzutragen ist.
   - **Kopfzeile**: Anbieterstatus, Codex als kurzer Stand (*40 % · Stand vor
     3 Min.* oder *abgemeldet*). Fällt der Dienst aus, wird daraus ein roter
     Knopf für einen neuen Versuch.
@@ -272,6 +278,8 @@ Alles über Umgebungsvariablen mit dem Präfix `NEXRON_TOKENSCOPE_` oder über
 | `NEXRON_TOKENSCOPE_CODEX_CLI_FALLBACK` | `0` | zusätzlich `npx codex-check --json` versuchen |
 | `NEXRON_TOKENSCOPE_CLAUDE_ENABLED` / `…_CODEX_ENABLED` | `1` | Anbieter serverseitig abschalten |
 | `NEXRON_TOKENSCOPE_WEATHER_ENABLED` | `1` | Wetter neben der Uhr. `0` unterbindet auch die Ortung. |
+| `NEXRON_TOKENSCOPE_BATTERIES_ENABLED` | `1` | Akku-Karte. `0` startet keinen Bluetooth-Scan. |
+| `NEXRON_TOKENSCOPE_AIRPODS_CONFIG_PATH` | `%APPDATA%\com.nexron.batterywidget\config.json` | woher die AirPods-Schlüssel und die ausgeblendeten Geräte kommen |
 | `NEXRON_TOKENSCOPE_WEATHER_LATITUDE` / `…_LONGITUDE` / `…_PLACE` | leer | fester Ort statt IP-Ortung |
 | `NEXRON_TOKENSCOPE_WEATHER_TTL_SECONDS` | `900` | wie lange ein Wetterbericht gilt (mindestens 600) |
 

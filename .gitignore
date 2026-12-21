@@ -53,3 +53,4 @@ lerna-debug.log*
 *.local
 .vscode/*
 !.vscode/extensions.json
+.playwright-cli/

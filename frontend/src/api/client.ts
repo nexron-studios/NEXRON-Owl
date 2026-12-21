@@ -1,4 +1,5 @@
 import type {
+  BatteryResponse,
   HealthResponse,
   LogGroupBy,
   LogSummary,
@@ -119,6 +120,8 @@ export const api = {
     request<ServiceStatusResponse>('/api/service-status', signal),
 
   system: (signal?: AbortSignal) => request<SystemStats>('/api/system', signal),
+
+  batteries: (signal?: AbortSignal) => request<BatteryResponse>('/api/batteries', signal),
 
   /** `session: null` means nothing is playing or no media app is open. */
   media: (signal?: AbortSignal) => request<MediaResponse>('/api/media', signal),

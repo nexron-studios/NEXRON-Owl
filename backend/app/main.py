@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .api import router
+from .batteries import BatteryService
 from .claude_accounts import discover_claude_accounts
 from .config import Settings, get_settings
 from .logs import LogStore
@@ -54,6 +55,10 @@ async def lifespan(app: FastAPI):
     app.state.service_status = ServiceStatusService(settings)
     app.state.system_stats = SystemStatsService()
     app.state.media = MediaService()
+    batteries = BatteryService(settings)
+    app.state.batteries = batteries
+    if settings.batteries_enabled:
+        batteries.start()
 
     poller = UsagePoller(settings, accounts)
     app.state.poller = poller
@@ -69,6 +74,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        batteries.stop()
         await poller.stop()
 
 

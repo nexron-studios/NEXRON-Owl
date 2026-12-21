@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ipaddress
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -119,6 +120,13 @@ class Settings(BaseSettings):
     codex_status_url: str = "https://status.openai.com/api/v2/summary.json"
     codex_status_history_url: str = "https://status.openai.com/api/v2/incidents.json"
     service_status_ttl_seconds: int = 60
+
+    # --- Batteries --------------------------------------------------------
+    # AirPods and iPhone levels for the battery card. The AirPods keys and the
+    # hidden devices come from the NEXRON battery widget's config, so both apps
+    # share one setup.
+    batteries_enabled: bool = True
+    airpods_config_path: Path = Path(os.environ.get("APPDATA", "")) / "com.nexron.batterywidget" / "config.json"
 
     # --- Statisches Frontend ---------------------------------------------
     frontend_dist: Path = REPO_ROOT / "frontend" / "dist"
