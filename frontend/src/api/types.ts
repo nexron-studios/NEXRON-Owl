@@ -11,6 +11,8 @@ export type ProviderStatus =
   | 'unexpected_shape'
   | 'error'
 
+export type PlanTier = 'pro' | 'max5' | 'max20'
+
 export type SourceKind = 'api' | 'logs' | 'cli' | 'demo' | 'none'
 
 export interface UsageWindow {
@@ -38,6 +40,8 @@ export interface ProviderUsage {
   /** `null` bei Anbietern mit nur einem Login (Codex). */
   account: AccountInfo | null
   plan: string | null
+  /** Claude only, and only when the credential names a known tier. */
+  tier: PlanTier | null
   windows: UsageWindow[]
   source: SourceKind
   status: ProviderStatus
@@ -59,25 +63,6 @@ export interface UsageResponse {
   poll_interval_seconds: number
   demo_mode: boolean
   providers: ProviderUsage[]
-}
-
-export interface HistoryPoint {
-  captured_at: string
-  used_percent: number
-}
-
-export interface HistorySeries {
-  provider: ProviderId
-  /** Account-ID, leer bei Anbietern mit nur einem Login. */
-  account: string
-  window_key: string
-  label: string
-  points: HistoryPoint[]
-}
-
-export interface HistoryResponse {
-  since: string
-  series: HistorySeries[]
 }
 
 export interface TokenTotals {
@@ -134,7 +119,6 @@ export interface HealthResponse {
   version: string
   demo_mode: boolean
   loopback_only: boolean
-  history_enabled: boolean
   last_poll_at: string | null
   last_poll_error: string | null
   sources: Record<string, boolean>
@@ -198,4 +182,51 @@ export interface ServiceStatus {
 export interface ServiceStatusResponse {
   /** Ein Eintrag je Anbieter, dessen Statusseite schon einmal geantwortet hat. */
   providers: ServiceStatus[]
+}
+
+export interface CpuStats {
+  load_percent: number
+  /** Not readable on Windows without admin rights or a sensor driver. */
+  temperature_c: number | null
+  power_w: number | null
+}
+
+export interface GpuStats {
+  name: string
+  load_percent: number
+  temperature_c: number | null
+  power_w: number | null
+}
+
+export interface SystemStats {
+  cpu: CpuStats
+  /** `null` without an NVIDIA GPU or when `nvidia-smi` fails. */
+  gpu: GpuStats | null
+  memory: { used_bytes: number; total_bytes: number }
+  captured_at: string
+}
+
+export type PlaybackStatus = 'playing' | 'paused' | 'stopped'
+
+export type MediaAction = 'play_pause' | 'next' | 'previous' | 'toggle_shuffle'
+
+/** What a media app (usually Spotify) reports to Windows' media controls. */
+export interface MediaSession {
+  app_id: string
+  app_name: string
+  title: string
+  artist: string
+  album: string | null
+  status: PlaybackStatus
+  position_seconds: number | null
+  duration_seconds: number | null
+  /** While playing, the client extrapolates the position from here. */
+  position_updated_at: string | null
+  shuffle: boolean | null
+  /** Changes with the cover image; goes into the cover URL to bust caches. */
+  cover_version: string | null
+}
+
+export interface MediaResponse {
+  session: MediaSession | null
 }

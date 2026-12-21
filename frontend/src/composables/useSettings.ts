@@ -2,8 +2,6 @@ import { useLocalStorage } from '@vueuse/core'
 import type { ProviderId } from '@/api/types'
 import type { Language } from '@/composables/useI18n'
 
-export type HistoryRange = 6 | 24 | 72 | 168
-
 export const windowSizeList = ['small', 'medium', 'large'] as const
 export type WindowSize = (typeof windowSizeList)[number]
 
@@ -21,8 +19,6 @@ export interface AppSettings {
    * statt einer Freigabeliste: Ein neu angemeldeter Account ist sofort sichtbar.
    */
   hiddenAccounts: string[]
-  /** Zeitfenster des Verlaufscharts in Stunden. */
-  historyHours: HistoryRange
   /** Tage, über die die JSONL-Logs ausgewertet werden. */
   logDays: number
   /** Nachtmodus dimmt das Panel, ohne die Hintergrundbeleuchtung zu ändern. */
@@ -41,7 +37,6 @@ const DEFAULTS: AppSettings = {
   refreshIntervalSeconds: 60,
   enabledProviders: { claude: true, codex: true },
   hiddenAccounts: [],
-  historyHours: 24,
   logDays: 7,
   nightMode: false,
   showWeather: true,

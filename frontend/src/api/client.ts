@@ -1,9 +1,11 @@
 import type {
   HealthResponse,
-  HistoryResponse,
   LogGroupBy,
   LogSummary,
+  MediaAction,
+  MediaResponse,
   ServiceStatusResponse,
+  SystemStats,
   UsageResponse,
   WeatherReport,
 } from '@/api/types'
@@ -38,7 +40,11 @@ export function errorText(caught: unknown, fallback: string): string {
   return caught.hint ? `${caught.message}. ${caught.hint}` : caught.message
 }
 
-async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function request<T>(
+  path: string,
+  signal?: AbortSignal,
+  body?: unknown,
+): Promise<T> {
   let response: Response
   const { t } = useI18n()
 
@@ -48,7 +54,12 @@ async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
       // TokenScope liefert Live-Daten. Besonders WebView2 darf einen bereits
       // verwendeten GET wie `/api/usage?refresh=true` nicht wiederverwenden.
       cache: 'no-store',
-      headers: { Accept: 'application/json' },
+      method: body === undefined ? 'GET' : 'POST',
+      headers: {
+        Accept: 'application/json',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
@@ -85,9 +96,6 @@ export const api = {
       options.signal,
     ),
 
-  history: (hours: number, signal?: AbortSignal) =>
-    request<HistoryResponse>(`/api/history?hours=${hours}`, signal),
-
   /** `exclude`: ausgeblendete Anbieter (`codex`) und Logins (`claude:<id>`). */
   logs: (
     days: number,
@@ -109,4 +117,15 @@ export const api = {
   /** Fehlt ein Anbieter, ist die Abfrage aus oder seine Statusseite hat nie geantwortet. */
   serviceStatus: (signal?: AbortSignal) =>
     request<ServiceStatusResponse>('/api/service-status', signal),
+
+  system: (signal?: AbortSignal) => request<SystemStats>('/api/system', signal),
+
+  /** `session: null` means nothing is playing or no media app is open. */
+  media: (signal?: AbortSignal) => request<MediaResponse>('/api/media', signal),
+
+  mediaControl: (action: MediaAction) =>
+    request<MediaResponse>('/api/media/control', undefined, { action }),
+
+  coverUrl: (version: string) =>
+    `${BASE}/api/media/cover?v=${encodeURIComponent(version)}`,
 }

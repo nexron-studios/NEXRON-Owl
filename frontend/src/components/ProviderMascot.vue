@@ -249,15 +249,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="reel && !reduceMotion" class="mascot">
+  <!-- Fills the box the card gives it; the layer sits absolute so neither
+       loading nor a clip's own size can change the row height. -->
+  <div v-if="reel && !reduceMotion" class="relative size-full">
     <!-- Rein schmückend: Was der Clip andeutet, steht als Abzeichen, Hinweis
          und Zustandswort ohnehin im Text der Kachel. -->
-    <div class="layer">
+    <div class="absolute inset-0">
       <video
         v-if="slot?.clip.kind === 'video'"
         :key="slot.token"
         :src="slot.clip.src"
-        class="art blend"
+        class="pointer-events-none size-full object-contain [image-rendering:pixelated] black-to-alpha"
         autoplay
         loop
         muted
@@ -273,7 +275,7 @@ onBeforeUnmount(() => {
         v-else-if="slot"
         :key="slot.token"
         :src="slot.clip.src"
-        class="art"
+        class="pointer-events-none size-full object-contain [image-rendering:pixelated]"
         alt=""
         aria-hidden="true"
         @load="onReady(slot.token, $event)"
@@ -282,46 +284,3 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-/*
- * Starre Kantenlänge neben der Meterspalte. Die Ebenen liegen absolut
- * darin, damit weder Ladezustand noch Eigenmaße eines Clips die Zeilenhöhe
- * beeinflussen können. `--mascot-size` lässt die Kachel die Kantenlänge
- * anheben, wo der Begleiter mehr als Beiwerk ist; die Deckel darüber
- * halten ihn trotzdem im Kasten, wenn dort weniger Platz ist.
- */
-.mascot {
-  position: relative;
-  width: auto;
-  height: var(--mascot-size, 5.5rem);
-  /* Quadratisch über das Seitenverhältnis statt über eine zweite feste Kante:
-     Greift einer der Deckel, zieht die andere Kante mit – die Figur wird
-     kleiner, statt an einem Rand abgeschnitten zu werden. */
-  aspect-ratio: 1;
-  max-width: 100%;
-  max-height: 100%;
-  flex: none;
-}
-
-.layer {
-  position: absolute;
-  inset: 0;
-}
-
-.art {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  /* Pixelkunst: Beim Skalieren dürfen die Kanten nicht verwaschen. */
-  image-rendering: pixelated;
-  pointer-events: none;
-}
-
-/* Nur die MP4s liegen auf schwarzer Fläche. `screen` rechnet reines Schwarz
-   gegen die Kachel weg. Die GIFs sind transparent - dort würde dieselbe
-   Rechnung die dunklen Pixel der Figur ausbleichen. */
-.art.blend {
-  mix-blend-mode: screen;
-}
-</style>

@@ -11,10 +11,10 @@ const { locale, t } = useI18n()
 
 // Gleiche Farben wie der Dienst-Punkt daneben: grün heißt hier wie dort „läuft".
 const LEVEL_COLOR: Record<ServiceLevel, string> = {
-  ok: 'text-[#4f9d6d]',
-  maintenance: 'text-[#7cc7ff]',
-  degraded: 'text-[#fab219]',
-  outage: 'text-[#f29a95]',
+  ok: 'text-ok',
+  maintenance: 'text-ice',
+  degraded: 'text-warn',
+  outage: 'text-crit',
 }
 
 const clockTime = (iso: string) =>
@@ -30,7 +30,7 @@ const label = computed(() =>
     : t(`status.${status.level}`, { name: name.value }),
 )
 
-const color = computed(() => (status.stale ? 'text-[#8a8a94]' : LEVEL_COLOR[status.level]))
+const color = computed(() => (status.stale ? 'text-ink-subtle' : LEVEL_COLOR[status.level]))
 
 // Was neben „OK" noch wissenswert ist, aber keine Störung ist: eine anstehende
 // Wartung oder eine eben behobene Störung. Nur eins davon, das Wichtigere.
@@ -69,22 +69,21 @@ const title = computed(() => {
   <Tooltip>
     <TooltipTrigger as-child>
       <span
-        class="flex shrink-0 items-center gap-1.5 text-xs font-bold whitespace-nowrap"
-        :class="color"
+        class="glass flex h-[34px] shrink-0 items-center gap-2 rounded-full! px-3.5 text-[13px] font-[600] whitespace-nowrap text-ink"
         role="status"
         tabindex="0"
       >
         <!-- Hohler Kreis bei unbekanntem Stand: Farbe allein trüge den
              Unterschied zu „läuft" nicht. -->
         <span
-          class="size-[0.45rem] shrink-0 rounded-full"
-          :class="status.stale ? 'border border-current' : 'bg-current'"
+          class="size-[7px] shrink-0 rounded-full"
+          :class="[color, status.stale ? 'border border-current' : 'bg-current shadow-[0_0_8px_currentColor]']"
           aria-hidden="true"
         />
         <span>{{ label }}</span>
         <!-- Der Zusatz ist nur Kontext. Schmal steht er im Titel, damit der
              Status selbst nie verdrängt wird. -->
-        <span v-if="aside" class="font-semibold text-[#8a8a94] max-xl:hidden">{{ aside }}</span>
+        <span v-if="aside" class="font-[500] text-ink-muted max-xl:hidden">{{ aside }}</span>
       </span>
     </TooltipTrigger>
     <TooltipContent side="bottom" class="max-w-80">{{ title }}</TooltipContent>

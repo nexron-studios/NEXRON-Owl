@@ -10,7 +10,6 @@ import type { HealthResponse, ProviderUsage } from '@/api/types'
 import {
   Check,
   Clock,
-  Database,
   DatabaseZap,
   Globe,
   Info,
@@ -67,13 +66,6 @@ const INTERVALS = [
   { value: 300, label: '5 min' },
   { value: 900, label: '15 min' },
 ]
-
-const ranges = computed(() => [
-  { value: 6, label: `6 ${t('unit.hourShort')}` },
-  { value: 24, label: `24 ${t('unit.hourShort')}` },
-  { value: 72, label: `3 ${t('unit.dayShort')}` },
-  { value: 168, label: `7 ${t('unit.dayShort')}` },
-])
 
 const LANGUAGES = [
   { value: 'de', label: 'DE' },
@@ -213,17 +205,6 @@ const lastPoll = computed(() => {
           />
         </div>
 
-        <div class="stack">
-          <TouchSegmented
-            v-model="settings.historyHours"
-            :label="t('settings.history')"
-            :options="ranges"
-          />
-          <p class="note">
-            <Info class="note-icon" aria-hidden="true" />
-            <span>{{ t('settings.historyNote') }}</span>
-          </p>
-        </div>
       </template>
 
       <template v-else>
@@ -263,10 +244,6 @@ const lastPoll = computed(() => {
               <dd :class="{ warn: health && !health.loopback_only }">
                 {{ health?.loopback_only === false ? t('settings.network') : t('settings.localhost') }}
               </dd>
-            </div>
-            <div>
-              <dt><Database class="fact-icon" aria-hidden="true" />{{ t('settings.historyFact') }}</dt>
-              <dd>{{ health?.history_enabled ? t('settings.sqlite') : t('settings.cache') }}</dd>
             </div>
           </dl>
 

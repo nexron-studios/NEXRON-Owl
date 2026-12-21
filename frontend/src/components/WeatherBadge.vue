@@ -101,6 +101,15 @@ const title = computed(() => {
   return lines.filter(Boolean).join(' · ')
 })
 
+const details = computed(() => {
+  const parts = hasRange.value ? [`↑ ${high.value} ↓ ${low.value}`] : []
+  if (report.feels_like !== null) {
+    parts.push(
+      t('weather.feelsLike', { value: formatTemperature(locale.value, report.feels_like) }),
+    )
+  }
+  return parts.join(' · ')
+})
 const label = computed(() =>
   report.place
     ? t('weather.aria', {
@@ -116,49 +125,36 @@ const label = computed(() =>
 </script>
 
 <template>
-  <div
-    class="flex min-w-0 items-center gap-2 text-[#c2c2ca]"
-    :title="title"
-    :aria-label="label"
-  >
+  <div class="flex min-w-0 items-center gap-3.5" role="group" :aria-label="label">
     <component
       :is="icon"
-      class="size-5 shrink-0"
-      :class="icy ? 'text-[#7cc7ff]' : 'text-[#9aa0ab]'"
+      class="size-11 shrink-0"
+      :class="icy ? 'text-ice' : 'text-ink-muted'"
+      :stroke-width="1.6"
       aria-hidden="true"
     />
-
-    <span class="text-[1.05rem] font-bold tabular-nums text-white">
+    <span class="text-[32px] leading-none font-[300] tracking-[-0.02em] text-ink tabular-nums">
       {{ temperature }}
     </span>
-
-    <!-- Der Ort gibt als Erstes nach, wenn die Kopfzeile eng wird: Temperatur
-         und Tag/Nacht-Spanne sind die Information, der Ort nur ihr Etikett. -->
-    <span v-if="report.place" class="min-w-0 truncate text-xs font-bold">
-      {{ report.place }}
-    </span>
-
-    <!-- Glätte ist der einzige Fall, in dem das Wetter zu einer Handlung
-         führt. Farbe allein trüge das nicht, deshalb Symbol plus Text. -->
-    <span
-      v-if="icy"
-      class="flex shrink-0 items-center gap-1 rounded-full border border-[#7cc7ff]/40 px-2 py-0.5 text-[0.625rem] font-extrabold tracking-wider text-[#7cc7ff] uppercase"
-    >
-      <ThermometerSnowflake class="size-3" aria-hidden="true" />
-      {{ t('weather.icy') }}
-    </span>
-
-    <!-- Tageshoch und Tagestief. Sonne und Mond sagen das ohne Wort und
-         ohne die Breite, die „Tagsüber … nachts …" bräuchte – ausgeschrieben
-         steht es im Titel. -->
-    <span
-      v-else-if="hasRange"
-      class="hidden shrink-0 items-center gap-1.5 text-xs font-bold text-[#8a8a94] tabular-nums lg:flex"
-    >
-      <Sun class="size-3.5 text-[#c9a227]" aria-hidden="true" />
-      {{ high }}
-      <Moon class="size-3.5 text-[#6f7684]" aria-hidden="true" />
-      {{ low }}
-    </span>
+    <div class="min-w-0">
+      <p class="truncate text-[14px] leading-tight font-[600] text-ink">
+        {{ condition }}<template v-if="report.place"> · {{ report.place }}</template>
+      </p>
+      <!-- Ice is the one case where the weather asks for an action, so it
+           replaces the range and carries an icon, not colour alone. -->
+      <p
+        v-if="icy"
+        class="mt-1 flex items-center gap-1 text-[13px] leading-tight font-[600] text-ice"
+      >
+        <ThermometerSnowflake class="size-3.5" aria-hidden="true" />
+        {{ t('weather.icy') }}
+      </p>
+      <p
+        v-else-if="details"
+        class="mt-1 truncate text-[13px] leading-tight font-[500] text-ink-muted tabular-nums"
+      >
+        {{ details }}
+      </p>
+    </div>
   </div>
 </template>

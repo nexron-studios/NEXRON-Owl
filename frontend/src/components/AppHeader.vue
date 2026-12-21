@@ -1,221 +1,135 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useNow } from "@vueuse/core";
-import { useI18n } from "@/composables/useI18n";
-import { useWeather } from "@/composables/useWeather";
-import WeatherBadge from "@/components/WeatherBadge.vue";
-import ServiceStatusBadge from "@/components/ServiceStatusBadge.vue";
-import type { ServiceStatus } from "@/api/types";
-import nexronLogo from "@/assets/logos/nexron_logo.svg";
-import {
-  ChartColumn,
-  Gauge,
-  RefreshCw,
-  Settings,
-  type LucideIcon,
-} from "@lucide/vue";
+import { computed } from 'vue'
+import { useNow } from '@vueuse/core'
+import { ChartColumn, LayoutGrid, RefreshCw, Settings, type LucideIcon } from '@lucide/vue'
+import ServiceStatusBadge from '@/components/ServiceStatusBadge.vue'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useI18n } from '@/composables/useI18n'
+import { isAuthStatus, primaryWindow, relativeAge } from '@/utils/quota'
+import type { ProviderUsage, ServiceStatus } from '@/api/types'
+import codexMark from '@/assets/logos/codex-mark.png'
+import nexronLogo from '@/assets/logos/nexron_logo.svg'
+import owlLogo from '@/assets/logos/owl.svg'
 
-export type ViewId = "dashboard" | "logs" | "settings";
+export type ViewId = 'dashboard' | 'logs' | 'settings'
 
-defineProps<{
-  view: ViewId;
-  loading: boolean;
-  connected: boolean;
-  demo: boolean;
-  serviceStatuses: ServiceStatus[];
-}>();
+const { view, codex, serviceStatuses } = defineProps<{
+  view: ViewId
+  loading: boolean
+  demo: boolean
+  serviceStatuses: ServiceStatus[]
+  /** Codex is only a line up here; its quota no longer gets a card. */
+  codex?: ProviderUsage
+  backendError?: string
+}>()
 
-defineEmits<{ navigate: [ViewId]; refresh: [] }>();
+defineEmits<{ navigate: [ViewId]; refresh: [] }>()
 
-const now = useNow();
-const { locale, t } = useI18n();
-const { weather } = useWeather();
-const clock = computed(() =>
-  new Intl.DateTimeFormat(locale.value, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(now.value),
-);
+/** Tab width plus the 2 px gap, the distance the active marker travels per tab. */
+const TAB_STEP_PX = 46
 
-const tabs = computed<Array<{ id: ViewId; label: string; icon: LucideIcon }>>(
-  () => [
-    { id: "dashboard", label: t("nav.dashboard"), icon: Gauge },
-    { id: "logs", label: t("nav.logs"), icon: ChartColumn },
-    { id: "settings", label: t("nav.settings"), icon: Settings },
-  ],
-);
+const now = useNow({ interval: 60_000 })
+const { locale, t } = useI18n()
+
+const tabs = computed<Array<{ id: ViewId; label: string; icon: LucideIcon }>>(() => [
+  { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutGrid },
+  { id: 'logs', label: t('nav.logs'), icon: ChartColumn },
+  { id: 'settings', label: t('nav.settings'), icon: Settings },
+])
+
+const activeIndex = computed(() => tabs.value.findIndex((tab) => tab.id === view))
+
+const claudeStatus = computed(() => serviceStatuses.find((status) => status.provider === 'claude'))
+
+const codexLine = computed(() => {
+  if (!codex) return undefined
+  if (isAuthStatus(codex.status)) return t('header.codexSignedOut')
+  const primary = primaryWindow(codex)
+  const age = relativeAge(codex.fetched_at, now.value, locale.value, t('provider.justNow'))
+  return primary
+    ? t('header.codexLine', { value: Math.round(primary.remaining_percent), age })
+    : t('header.codexNoData')
+})
 </script>
 
 <template>
-  <header class="head">
-    <!-- Reicht die Breite nicht, wird hier abgeschnitten statt über die
-         Reiter gemalt. Die Reihenfolge ist die Wichtigkeit von vorn: Was
-         hinten steht, gibt zuerst nach. -->
-    <div class="flex min-w-0 items-center gap-[0.7rem] overflow-hidden">
-      <!-- Reine Herkunftsangabe: Der Schriftzug trägt keine Information, die
-           nicht anderswo steht, deshalb bleibt er aus dem Vorlesefluss – und
-           räumt als Erstes den Platz, wenn der Bildschirm schmal wird.
-           Verkleinern ist keine Option: Unter etwa 1.4rem Höhe zerfällt seine
-           untere Zeile auf dem Panel zu einem grauen Balken. -->
-      <img
-        :src="nexronLogo"
-        class="hidden h-[1.45rem] w-auto flex-none lg:block"
-        alt=""
-        aria-hidden="true"
-      />
-      <span class="divider max-lg:hidden" />
-      <span class="clock shrink-0">{{ clock }}</span>
-      <span class="divider" />
-      <span
-        class="flex shrink-0 items-center gap-[0.4rem] text-xs font-bold whitespace-nowrap"
-        :class="connected ? 'text-[#4f9d6d]' : 'text-[#d03b3b]'"
-        :title="connected ? t('nav.local') : t('nav.offline')"
-      >
-        <span class="size-[0.45rem] rounded-full bg-current" aria-hidden="true" />
-        <!-- Schmal bleibt nur der Punkt; der Text geht an den Screenreader
-             und steht im Tooltip. Offline zeigt ohnehin ein Banner. -->
-        <span class="max-lg:sr-only">{{ connected ? t("nav.local") : t("nav.offline") }}</span>
+  <header class="flex h-[38px] min-w-0 items-center gap-2.5">
+    <div class="mr-1.5 flex flex-none items-center gap-2.5">
+      <img :src="nexronLogo" class="h-5 w-auto" alt="NEXRON Studios" />
+      <span class="h-4 w-px bg-glass-edge" aria-hidden="true" />
+      <span class="flex items-center gap-[7px] text-[15px] font-[600] text-ink">
+        <img :src="owlLogo" class="h-3.5 w-auto" alt="" aria-hidden="true" />
+        Owl
       </span>
-      <span v-if="demo" class="demo">Demo</span>
-
-      <template v-if="serviceStatuses.length">
-        <span class="divider" />
-        <ServiceStatusBadge
-          v-for="status in serviceStatuses"
-          :key="status.provider"
-          :status="status"
-        />
-      </template>
-
-      <!-- Das Wetter ist das Entbehrlichste in der Zeile: Schmal verschwindet
-           es ganz, statt den Anbieterstatus anzuschneiden. -->
-      <template v-if="weather">
-        <span class="divider max-md:hidden" />
-        <WeatherBadge class="max-md:hidden" :report="weather" />
-      </template>
     </div>
 
-    <nav class="tabs">
-      <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        type="button"
-        class="tab"
-        :class="{ active: view === tab.id }"
-        :aria-current="view === tab.id ? 'page' : undefined"
-        :title="tab.label"
-        @click="$emit('navigate', tab.id)"
-      >
-        <component :is="tab.icon" class="size-4 shrink-0" aria-hidden="true" />
-        <!-- Unter 1280 px nur das Symbol: Die drei Beschriftungen kosten
-             ~250 px, und auf dem 1024er-Panel verdrängten sie den Status. -->
-        <span class="max-xl:sr-only">{{ tab.label }}</span>
-      </button>
+    <!-- Offline replaces every status: the one thing that matters then, with the way out. -->
+    <button
+      v-if="backendError"
+      type="button"
+      class="glass flex h-[34px] min-w-0 items-center gap-2 rounded-full! border-crit/40! bg-crit/14! px-3.5 text-[13px] font-[500] text-ink-muted transition-transform duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
+      @click="$emit('refresh')"
+    >
+      <span class="size-[7px] flex-none rounded-full bg-crit shadow-[0_0_8px_var(--color-crit)]" aria-hidden="true" />
+      <b class="font-[600] text-ink">{{ backendError }}</b>
+      <span class="truncate">{{ t('header.retry') }}</span>
+    </button>
 
-      <button
-        type="button"
-        class="tab icon"
-        :disabled="loading"
-        :aria-label="t('nav.refresh')"
-        @click="$emit('refresh')"
+    <template v-else>
+      <ServiceStatusBadge v-if="claudeStatus" :status="claudeStatus" />
+      <span
+        v-if="codexLine"
+        class="glass flex h-[34px] min-w-0 items-center gap-2 rounded-full! px-3.5 text-[13px] font-[500] text-ink-muted"
       >
-        <RefreshCw
-          class="size-5"
-          :class="{ 'animate-spin': loading }"
-          aria-hidden="true"
-        />
-      </button>
+        <img :src="codexMark" class="-mr-0.5 size-4 rounded-[5px]" alt="" aria-hidden="true" />
+        <b class="font-[600] text-ink">Codex</b>
+        <span class="truncate tabular-nums">{{ codexLine }}</span>
+      </span>
+      <span
+        v-if="demo"
+        class="glass flex h-[34px] items-center rounded-full! border-warn/35! px-3.5 text-[13px] font-[600] text-warn"
+      >
+        {{ t('header.demo') }}
+      </span>
+    </template>
+
+    <nav class="glass relative ml-auto flex h-[38px] flex-none gap-0.5 rounded-full! p-[3px]">
+      <span
+        v-if="activeIndex >= 0"
+        class="absolute top-[3px] left-[3px] h-8 w-11 rounded-full bg-glass-strong shadow-[inset_0_1px_0_var(--color-glass-shine)] transition-transform duration-[250ms] ease-out-quart"
+        :style="{ transform: `translateX(${activeIndex * TAB_STEP_PX}px)` }"
+        aria-hidden="true"
+      />
+      <Tooltip v-for="tab in tabs" :key="tab.id">
+        <TooltipTrigger as-child>
+          <button
+            type="button"
+            class="relative grid h-8 w-11 place-items-center rounded-full transition-[color,transform] duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
+            :class="view === tab.id ? 'text-ink' : 'text-ink-muted'"
+            :aria-label="tab.label"
+            :aria-current="view === tab.id ? 'page' : undefined"
+            @click="$emit('navigate', tab.id)"
+          >
+            <component :is="tab.icon" class="size-[18px]" aria-hidden="true" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{{ tab.label }}</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <button
+            type="button"
+            class="grid h-8 w-11 place-items-center rounded-full text-ink-muted transition-transform duration-[120ms] ease-out touch-manipulation active:scale-[0.97] disabled:opacity-50"
+            :disabled="loading"
+            :aria-label="t('nav.refresh')"
+            :aria-busy="loading"
+            @click="$emit('refresh')"
+          >
+            <RefreshCw class="size-[18px]" :class="{ 'animate-spin': loading }" aria-hidden="true" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{{ t('nav.refresh') }}</TooltipContent>
+      </Tooltip>
     </nav>
   </header>
 </template>
-
-<style scoped>
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  height: 3.625rem;
-  flex-shrink: 0;
-}
-
-
-
-.clock {
-  font-size: 1.35rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.divider {
-  width: 1px;
-  height: 1.1rem;
-  background: rgb(255 255 255 / 12%);
-}
-
-
-
-
-
-.demo {
-  border: 1px solid rgb(250 178 25 / 45%);
-  border-radius: 999px;
-  color: #fab219;
-  font-size: 0.625rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  padding: 0.15rem 0.5rem;
-  text-transform: uppercase;
-}
-
-.tabs {
-  display: flex;
-  gap: 0.3rem;
-  border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 0.9rem;
-  background: rgb(255 255 255 / 3%);
-  padding: 0.25rem;
-}
-
-.tab {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  min-height: 3rem;
-  border: 0;
-  border-radius: 0.65rem;
-  background: transparent;
-  color: #ccccd3;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  padding: 0 0.95rem;
-  touch-action: manipulation;
-  transition:
-    background 140ms ease,
-    color 140ms ease;
-}
-
-.tab:active {
-  background: rgb(255 255 255 / 6%);
-}
-
-.tab.active {
-  background: rgb(255 255 255 / 12%);
-  color: #fff;
-}
-
-.tab.icon {
-  display: grid;
-  place-items: center;
-  min-width: 2.75rem;
-  padding: 0;
-}
-
-.tab:disabled {
-  opacity: 0.5;
-}
-
-</style>

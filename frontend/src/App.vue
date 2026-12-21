@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useEventListener } from '@vueuse/core'
+import AmbientBackdrop from '@/components/AmbientBackdrop.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { ViewId } from '@/components/AppHeader.vue'
-import { useHistory } from '@/composables/useHistory'
-import { useI18n } from '@/composables/useI18n'
+import { useCoverAmbient } from '@/composables/useCoverAmbient'
+import { useDesktopWindow } from '@/composables/useDesktopWindow'
+import { useMedia } from '@/composables/useMedia'
 import { useServiceStatus } from '@/composables/useServiceStatus'
 import { useSettings } from '@/composables/useSettings'
-import { useDesktopWindow } from '@/composables/useDesktopWindow'
 import { useUsage } from '@/composables/useUsage'
 import { useUsageRefresh } from '@/composables/useUsageRefresh'
 import { useUsageStream } from '@/composables/useUsageStream'
@@ -16,29 +17,18 @@ import DashboardView from '@/views/DashboardView.vue'
 import LogsView from '@/views/LogsView.vue'
 import SettingsView from '@/views/SettingsView.vue'
 
+/** Until the first cover has loaded, the glow sits in the two Claude tones. */
+const FALLBACK_AMBIENT = ['var(--color-blue)', 'var(--color-coral)'] as const
+
 const { settings } = useSettings()
-const { t } = useI18n()
-const {
-  usage,
-  health,
-  providers,
-  accountTones,
-  isDemo,
-  loading,
-  backendError,
-  backendHint,
-  load,
-  apply,
-} = useUsage()
-const { history, loading: historyLoading, load: loadHistory } = useHistory()
-// Kopfzeile und Dashboard zeigen denselben Stand – ein Abruf für beide.
+const { usage, health, providers, accountTones, isDemo, loading, backendError, load, apply } =
+  useUsage()
+// Header and dashboard show the same state, one request for both.
 const { serviceStatuses } = useServiceStatus()
+const media = useMedia()
+const { ambient, coverSrc } = useCoverAmbient(computed(() => media.session.value?.cover_version))
 
 useDesktopWindow()
-
-const placeholderCount = computed(
-  () => Object.values(settings.value.enabledProviders).filter(Boolean).length,
-)
 
 /**
  * Die Ansicht hängt am URL-Hash, damit der Kiosk-Browser direkt auf einer
@@ -52,13 +42,20 @@ const VIEW_HASHES: Record<ViewId, string> = {
 
 const viewFromHash = (): ViewId => {
   const hash = window.location.hash
-  const found = (Object.keys(VIEW_HASHES) as ViewId[]).find(
-    (id) => VIEW_HASHES[id] === hash,
-  )
+  const found = (Object.keys(VIEW_HASHES) as ViewId[]).find((id) => VIEW_HASHES[id] === hash)
   return found ?? 'dashboard'
 }
 
 const view = ref<ViewId>(viewFromHash())
+
+const claudeProviders = computed(() => providers.value.filter((provider) => provider.id === 'claude'))
+const codex = computed(() => providers.value.find((provider) => provider.id === 'codex'))
+const claudeSlots = computed(() => (settings.value.enabledProviders.claude ? 2 : 0))
+
+const shellStyle = computed(() => ({
+  '--ambient-1': ambient.value?.[0] ?? FALLBACK_AMBIENT[0],
+  '--ambient-2': ambient.value?.[1] ?? FALLBACK_AMBIENT[1],
+}))
 
 const navigate = (next: ViewId) => {
   view.value = next
@@ -66,39 +63,25 @@ const navigate = (next: ViewId) => {
   window.history.replaceState(null, '', `${pathname}${search}${VIEW_HASHES[next]}`)
 }
 
+/** Der Aktualisieren-Knopf zwingt das Backend zu einem sofortigen Poll. */
+const refreshNow = () => load({ refresh: true })
+
 useEventListener(window, 'hashchange', () => {
   view.value = viewFromHash()
 })
-
-const refresh = async () => {
-  await Promise.all([load(), loadHistory(settings.value.historyHours)])
-}
-
-/** Der Aktualisieren-Knopf zwingt das Backend zu einem sofortigen Poll. */
-const refreshNow = async () => {
-  await Promise.all([
-    load({ refresh: true }),
-    loadHistory(settings.value.historyHours),
-  ])
-}
 
 // Das Backend weiss selbst, wann sich etwas geaendert hat - vorher erfuhr die
 // Oberflaeche davon erst beim naechsten Intervall.
 useUsageStream(apply)
 
-const { isAutoRefreshActive } = useUsageRefresh({
+useUsageRefresh({
   autoRefresh: computed(() => settings.value.autoRefresh),
   intervalSeconds: computed(() => settings.value.refreshIntervalSeconds),
-  refresh,
+  refresh: () => load(),
   // Ein Reload der Oberflaeche soll denselben Effekt wie der sichtbare
   // Aktualisieren-Knopf haben, ohne die periodischen API-Polls zu verdoppeln.
   initialRefresh: refreshNow,
 })
-
-watch(
-  () => settings.value.historyHours,
-  (hours) => void loadHistory(hours),
-)
 
 watch(
   () => settings.value.language,
@@ -107,101 +90,60 @@ watch(
   },
   { immediate: true },
 )
-
-const connected = computed(() => !backendError.value && Boolean(usage.value))
-
-const shellClass = computed(() => ({
-  night: settings.value.nightMode,
-}))
 </script>
 
 <template>
   <TooltipProvider>
-    <div class="shell" :class="shellClass">
+    <!-- `isolate`: the ambient glow sits at -z-10 inside the shell, not behind the page.
+         The layout is drawn for the 1024 × 600 panel; a bigger window gets the same
+         composition, centred and capped, instead of a player with an empty middle. -->
+    <div
+      class="isolate grid h-dvh place-items-center overflow-hidden text-ink"
+      :class="{ 'brightness-[0.62] saturate-[0.9]': settings.nightMode }"
+      :style="shellStyle"
+    >
+      <AmbientBackdrop :is-dimmed="media.state.value !== 'active' || Boolean(backendError)" />
+      <div
+        class="grid size-full max-h-[800px] max-w-[1280px] grid-rows-[38px_minmax(0,1fr)] gap-3 px-4 pt-3.5 pb-4"
+      >
+
       <AppHeader
         :view="view"
         :loading="loading"
-        :connected="connected"
         :demo="isDemo"
         :service-statuses="serviceStatuses"
+        :codex="codex"
+        :backend-error="backendError"
         @navigate="navigate"
         @refresh="refreshNow"
       />
 
       <DashboardView
         v-if="view === 'dashboard'"
-        :providers="providers"
+        :providers="claudeProviders"
         :account-tones="accountTones"
-        :history="history"
-        :history-hours="settings.historyHours"
         :backend-error="backendError"
-        :backend-hint="backendHint"
         :loading="loading"
-        :history-loading="historyLoading"
-        :placeholder-count="placeholderCount"
+        :placeholder-count="claudeSlots"
         :service-statuses="serviceStatuses"
-        @retry="refreshNow"
+        :media-session="media.session.value"
+        :last-media-session="media.lastSession.value"
+        :media-state="media.state.value"
+        :media-pending-action="media.pendingAction.value"
+        :cover-src="coverSrc"
+        @control="media.control"
       />
       <LogsView v-else-if="view === 'logs'" />
-      <SettingsView
-        v-else
-        :health="health"
-        :providers="usage?.providers ?? []"
-        @changed="refresh"
-      />
-
-      <footer class="foot">
-        <span>
-          <span class="pulse" :class="{ on: isAutoRefreshActive }" />
-          {{ isAutoRefreshActive ? t('footer.auto') : t('footer.paused') }}
-        </span>
-        <span>
-          {{ t('footer.sources', { seconds: usage?.poll_interval_seconds ?? 60 }) }}
-        </span>
-      </footer>
+      <SettingsView v-else :health="health" :providers="usage?.providers ?? []" @changed="load" />
+      </div>
     </div>
   </TooltipProvider>
+
+  <!-- The mascot MP4s sit on black; this turns black into alpha. mix-blend-mode cannot
+       reach through the cards' backdrop-filter, an SVG filter can. -->
+  <svg class="absolute size-0" aria-hidden="true">
+    <filter id="black-to-alpha" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2.2 2.2 2.2 0 -0.08" />
+    </filter>
+  </svg>
 </template>
-
-<style scoped>
-.shell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  height: 100dvh;
-  overflow: hidden;
-  padding: 0.7rem 0.9rem 0.5rem;
-}
-
-.shell.night {
-  filter: brightness(0.62) saturate(0.9);
-}
-
-.foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-shrink: 0;
-  color: #a4a4ae;
-  font-size: 0.6875rem;
-  padding: 0 0.15rem;
-}
-
-.foot > span {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.pulse {
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 999px;
-  background: #3d3d45;
-}
-
-.pulse.on {
-  background: #4f9d6d;
-}
-</style>

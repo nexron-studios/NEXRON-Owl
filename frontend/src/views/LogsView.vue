@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import ActivityHeatmap from "@/components/ActivityHeatmap.vue";
 import TouchSegmented from "@/components/TouchSegmented.vue";
-import { useLogSummary } from "@/composables/useHistory";
+import { useLogSummary } from "@/composables/useLogSummary";
 import { useSettings } from "@/composables/useSettings";
 import { useI18n } from "@/composables/useI18n";
 import { brandOf } from "@/theme/brands";
