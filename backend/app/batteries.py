@@ -12,8 +12,9 @@ import logging
 import threading
 import time
 from datetime import datetime, timedelta
+from typing import Literal
 
-from .airpods import APPLE_COMPANY_ID, AirPodsBattery, AirPodsKeys, Level, is_own_address, load_config, parse_advert
+from .airpods import APPLE_COMPANY_ID, AirPodsKeys, Level, Part, is_own_address, load_config, parse_advert
 from .battery_models import AirPodsReading, AirPodsStatus, BatteryLevel, BatteryResponse, DeviceBattery
 from .config import Settings
 from .device_battery import read_device_batteries
@@ -33,10 +34,12 @@ logger = logging.getLogger(__name__)
 #: Windows refreshes a device's battery value rarely; asking more often only costs time.
 DEVICE_POLL_SECONDS = 60.0
 
-#: A part not heard from this long lies in the closed case; matches the frontend's away limit.
-PART_STALE = timedelta(minutes=2)
+#: AirPods advertise several times a second. A pod silent this long lies in the
+#: closed case; all of them silent means the AirPods are away.
+AWAY_AFTER = timedelta(minutes=2)
 
-_PARTS = ("left", "right", "case")
+#: Statuses that hold while no level has been heard, or that override one.
+_ScanStatus = Literal["unsupported", "disabled", "missing_keys", "invalid_config", "unavailable", "waiting"]
 
 
 def _demo() -> BatteryResponse:
@@ -52,18 +55,13 @@ def _demo() -> BatteryResponse:
     )
 
 
-def _to_model(level: Level | None) -> BatteryLevel | None:
-    return None if level is None else BatteryLevel(percent=level.percent, is_charging=level.is_charging)
-
-
 class BatteryService:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._lock = threading.Lock()  # adverts arrive on a WinRT thread
-        self._status: AirPodsStatus = "unsupported"
-        self._battery = AirPodsBattery()
-        self._last_seen_at: datetime | None = None
-        self._parts_seen_at: dict[str, datetime] = {}
+        self._scan_status: _ScanStatus = "unsupported"
+        #: Last level of each part and when it was reported.
+        self._parts: dict[Part, tuple[Level, datetime]] = {}
         self._is_stopped = False
         self._keys: AirPodsKeys | None = None
         self._watcher = None
@@ -75,21 +73,24 @@ class BatteryService:
     def start(self) -> None:
         if self._settings.demo_mode:
             return
+        if not self._settings.batteries_enabled:
+            self._scan_status = "disabled"
+            return
         try:
             config = load_config(self._settings.airpods_config_path)
         except (OSError, ValueError) as error:
             # The messages name the field, never the key itself.
             logger.warning("batteries.invalid_config: %s", error)
-            self._status = "invalid_config"
+            self._scan_status = "invalid_config"
             return
         self._hidden_devices = config.hidden_devices
         if BluetoothLEAdvertisementWatcher is None:
             return
         if config.keys is None:
-            self._status = "missing_keys"
+            self._scan_status = "missing_keys"
             return
         self._keys = config.keys
-        self._status = "waiting"
+        self._scan_status = "waiting"
         self._watcher = BluetoothLEAdvertisementWatcher()
         self._watcher.scanning_mode = BluetoothLEScanningMode.ACTIVE
         self._watcher.add_received(self._on_received)
@@ -107,16 +108,13 @@ class BatteryService:
         for section in args.advertisement.manufacturer_data:
             if section.company_id != APPLE_COMPANY_ID:
                 continue
-            battery = parse_advert(bytes(memoryview(section.data)), keys.enc_key)
+            reported = parse_advert(bytes(memoryview(section.data)), keys.enc_key)
             # The IRK check filters out other people's AirPods nearby.
-            if battery is None or not is_own_address(args.bluetooth_address, keys.irk):
+            if not reported or not is_own_address(args.bluetooth_address, keys.irk):
                 continue
             stamp = now()
             with self._lock:
-                self._battery = self._battery.merge(battery)
-                self._last_seen_at = stamp
-                self._parts_seen_at |= {part: stamp for part in _PARTS if getattr(battery, part)}
-                self._status = "seen"
+                self._parts |= {part: (level, stamp) for part, level in reported.items()}
 
     def _keep_watcher_alive(self) -> None:
         """The watcher aborts when Bluetooth is switched off and never resumes on its own."""
@@ -130,11 +128,7 @@ class BatteryService:
         except OSError as error:
             logger.warning("batteries.scan_down: %s", error)
             is_down = True
-        with self._lock:
-            if is_down:
-                self._status = "unavailable"
-            elif self._status == "unavailable":
-                self._status = "seen" if self._last_seen_at else "waiting"
+        self._scan_status = "unavailable" if is_down else "waiting"
 
     async def _refresh_devices(self) -> None:
         async with self._devices_lock:
@@ -147,36 +141,43 @@ class BatteryService:
             self._devices_read_at = time.monotonic()
             try:
                 devices = await read_device_batteries()
-            # TypeError: a property of an unexpected type; the old list stays.
-            except (OSError, TypeError) as error:
+            except OSError as error:
                 logger.warning("batteries.devices_unreadable: %s", error)
                 return
             self._devices = [device for device in devices if device.name not in self._hidden_devices]
 
     def _reading(self) -> AirPodsReading:
-        """A pod back in the case goes silent while the other keeps reporting, so each part ages on its own."""
         stamp = now()
-        is_away = self._last_seen_at is None or stamp - self._last_seen_at > PART_STALE
+        last_seen_at = max((seen for _, seen in self._parts.values()), default=None)
+        is_away = last_seen_at is None or stamp - last_seen_at > AWAY_AFTER
+        status: AirPodsStatus = self._scan_status
+        if status == "waiting" and last_seen_at is not None:
+            status = "away" if is_away else "seen"
 
-        def part(name: str) -> BatteryLevel | None:
-            seen_at = self._parts_seen_at.get(name)
-            if not is_away and (seen_at is None or stamp - seen_at > PART_STALE):
+        def level_of(part: Part) -> BatteryLevel | None:
+            entry = self._parts.get(part)
+            if entry is None:
                 return None
-            return _to_model(getattr(self._battery, name))
+            level, seen_at = entry
+            # A pod back in the case goes silent while the other keeps reporting.
+            # Worn pods report the closed case as "not reported", so its last level stays.
+            if part != "case" and not is_away and stamp - seen_at > AWAY_AFTER:
+                return None
+            return BatteryLevel(percent=level.percent, is_charging=level.is_charging)
 
         return AirPodsReading(
-            status=self._status,
-            left=part("left"),
-            right=part("right"),
-            case=part("case"),
-            last_seen_at=self._last_seen_at,
+            status=status,
+            left=level_of("left"),
+            right=level_of("right"),
+            case=level_of("case"),
+            last_seen_at=last_seen_at,
         )
 
     async def current(self) -> BatteryResponse:
         if self._settings.demo_mode:
             return _demo()
         self._keep_watcher_alive()
-        if self._settings.batteries_enabled:
+        if self._scan_status != "disabled":
             await self._refresh_devices()
         with self._lock:
             reading = self._reading()

@@ -1,36 +1,17 @@
-import type { AirPodsReading, DeviceBattery } from "@/api/types";
+import type { DeviceBattery } from '@/api/types'
 
 /** At or below this a level turns red and the footer says to charge. */
-export const LOW_BATTERY_PERCENT = 20;
-/** AirPods advertise several times a second; this long without one means they are in the closed case. */
-export const AWAY_AFTER_MS = 2 * 60 * 1000;
+export const LOW_BATTERY_PERCENT = 20
 
-/** What the AirPods half of the card shows instead of the three rings. */
-export const airpodsViewList = [
-  "pods",
-  "away",
-  "waiting",
-  "missing_keys",
-  "invalid_config",
-  "unavailable",
-  "unsupported",
-] as const;
-export type AirPodsView = (typeof airpodsViewList)[number];
+export const isLow = (percent: number): boolean => percent <= LOW_BATTERY_PERCENT
 
-export const airpodsViewOf = (
-  reading: AirPodsReading,
-  nowMs: number,
-): AirPodsView => {
-  if (reading.status !== "seen") return reading.status;
-  if (!reading.last_seen_at) return "waiting";
-  return nowMs - Date.parse(reading.last_seen_at) > AWAY_AFTER_MS
-    ? "away"
-    : "pods";
-};
+const isIphone = (device: DeviceBattery): boolean => /iphone/i.test(device.name)
 
-export const isLow = (percent: number): boolean =>
-  percent <= LOW_BATTERY_PERCENT;
-
-/** The iPhone among the devices Windows reports a battery for; a mouse must never pass for it. */
-export const phoneOf = (devices: DeviceBattery[]): DeviceBattery | undefined =>
-  devices.find((device) => /iphone/i.test(device.name));
+/** The iPhone first; a renamed phone or another device still shows, under its own name. */
+export const phoneOf = (
+  devices: DeviceBattery[],
+): { percent: number; label?: string } | undefined => {
+  const device = devices.find(isIphone) ?? devices[0]
+  if (!device) return undefined
+  return { percent: device.percent, label: isIphone(device) ? undefined : device.name }
+}

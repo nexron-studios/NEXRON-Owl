@@ -135,6 +135,7 @@ def test_closed_case_keeps_every_last_value(service: BatteryService, monkeypatch
 
     reading = asyncio.run(service.current()).airpods
 
+    assert reading.status == "away"
     assert (reading.left.percent, reading.right.percent, reading.case.percent) == (80, 75, 50)
 
 
@@ -154,3 +155,12 @@ def test_demo_reading_is_fresh(tmp_path) -> None:
 
     assert reading.status == "seen"
     assert reading.last_seen_at is not None
+
+
+def test_switched_off_reads_nothing(tmp_path) -> None:
+    service = BatteryService(Settings(batteries_enabled=False, airpods_config_path=tmp_path / "none.json"))
+    service.start()
+
+    response = asyncio.run(service.current())
+
+    assert (response.airpods.status, response.devices) == ("disabled", [])

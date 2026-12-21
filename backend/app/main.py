@@ -57,8 +57,7 @@ async def lifespan(app: FastAPI):
     app.state.media = MediaService()
     batteries = BatteryService(settings)
     app.state.batteries = batteries
-    if settings.batteries_enabled:
-        batteries.start()
+    batteries.start()
 
     poller = UsagePoller(settings, accounts)
     app.state.poller = poller
@@ -74,8 +73,10 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
-        await poller.stop()
-        batteries.stop()
+        try:
+            batteries.stop()
+        finally:
+            await poller.stop()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

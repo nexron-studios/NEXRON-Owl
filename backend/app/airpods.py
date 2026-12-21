@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
@@ -34,19 +35,7 @@ class Level:
     is_charging: bool
 
 
-@dataclass(frozen=True)
-class AirPodsBattery:
-    left: Level | None = None
-    right: Level | None = None
-    case: Level | None = None
-
-    def merge(self, newer: AirPodsBattery) -> AirPodsBattery:
-        """Keep the last known value for every part the newer advert does not report."""
-        return AirPodsBattery(
-            left=newer.left or self.left,
-            right=newer.right or self.right,
-            case=newer.case or self.case,
-        )
+Part = Literal["left", "right", "case"]
 
 
 @dataclass(frozen=True)
@@ -84,8 +73,11 @@ def _level(raw: int) -> Level | None:
     return Level(percent=percent, is_charging=bool(raw & _CHARGING_BIT))
 
 
-def parse_advert(data: bytes, enc_key: bytes) -> AirPodsBattery | None:
-    """``data`` is the Apple manufacturer data without the company id."""
+def parse_advert(data: bytes, enc_key: bytes) -> dict[Part, Level] | None:
+    """``data`` is the Apple manufacturer data without the company id.
+
+    Returns only the parts the advert reports; ``None`` for any other advert.
+    """
     if len(data) < _MIN_ADVERT_LEN or data[0] != _PROXIMITY_PAIRING_TYPE:
         return None
     status = data[_STATUS_INDEX]
@@ -94,7 +86,8 @@ def parse_advert(data: bytes, enc_key: bytes) -> AirPodsBattery | None:
     left, right = (primary, secondary) if status & _STATUS_LEFT_IS_PRIMARY else (secondary, primary)
     # No status bit gates the case level: charging AirPods 4 send status 0x04
     # without the "in case" bit and still a valid case level.
-    return AirPodsBattery(left=left, right=right, case=_level(plain[3]))
+    levels: dict[Part, Level | None] = {"left": left, "right": right, "case": _level(plain[3])}
+    return {part: level for part, level in levels.items() if level is not None}
 
 
 def parse_key(text: str, field: str) -> bytes:

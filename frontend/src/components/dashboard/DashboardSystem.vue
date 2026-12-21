@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import DashboardRing from '@/components/dashboard/DashboardRing.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useSystemStats } from '@/composables/useSystemStats'
 import { gaugeKindList, gaugesOf } from '@/utils/systemGauges'
-
-const RING_RADIUS = 29
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS
 
 const { locale, t } = useI18n()
 const { stats, state } = useSystemStats()
@@ -33,28 +31,15 @@ const subOf = (details: string[], isHot: boolean, kind: string): string => {
       class="flex min-w-0 items-center gap-3"
       :class="{ 'border-t border-white/8': index > 0 }"
     >
-      <div class="relative size-11 flex-none">
-        <svg viewBox="0 0 70 70" class="size-full -rotate-90" aria-hidden="true">
-          <circle cx="35" cy="35" :r="RING_RADIUS" fill="none" stroke-width="5" class="stroke-white/10" />
-          <circle
-            v-if="gauges[index]?.fill"
-            cx="35"
-            cy="35"
-            :r="RING_RADIUS"
-            fill="none"
-            stroke-width="5"
-            stroke-linecap="round"
-            class="transition-[stroke-dasharray] duration-300 ease-out"
-            :class="gauges[index]?.isHot ? 'stroke-warn' : 'stroke-ice'"
-            :stroke-dasharray="`${(gauges[index]?.fill ?? 0) * RING_LENGTH} ${RING_LENGTH}`"
-          />
-        </svg>
-        <span
-          class="absolute inset-0 grid place-items-center text-[11px] font-[600] tracking-[0.02em] text-ink-muted uppercase"
-        >
+      <DashboardRing
+        class="size-11 flex-none"
+        :fill="gauges[index]?.fill"
+        :tone="gauges[index]?.isHot ? 'warn' : 'ice'"
+      >
+        <span class="text-[11px] font-[600] tracking-[0.02em] text-ink-muted uppercase">
           {{ t(`system.label.${kind}`) }}
         </span>
-      </div>
+      </DashboardRing>
 
       <div v-if="isLoading" class="grid gap-1.5">
         <span class="skeleton h-[18px] w-[60px]" />

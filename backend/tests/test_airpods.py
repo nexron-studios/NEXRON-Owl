@@ -5,7 +5,6 @@ import json
 import pytest
 
 from app.airpods import (
-    AirPodsBattery,
     Level,
     _aes,
     is_own_address,
@@ -29,30 +28,23 @@ def advert(status: int, levels: list[int]) -> bytes:
 def test_left_primary_in_case_reports_all_three() -> None:
     battery = parse_advert(advert(0x20 | 0x40, [0, 80, 0x80 | 75, 50]), KEY)
 
-    assert battery == AirPodsBattery(Level(80, False), Level(75, True), Level(50, False))
+    assert battery == {"left": Level(80, False), "right": Level(75, True), "case": Level(50, False)}
 
 
 def test_right_primary_swaps_pods() -> None:
     battery = parse_advert(advert(0x0B, [0, 80, 75, 0x7F]), KEY)
 
-    assert battery == AirPodsBattery(Level(75, False), Level(80, False), None)
+    assert battery == {"left": Level(75, False), "right": Level(80, False)}
 
 
 def test_reads_the_case_while_charging_without_the_in_case_bit() -> None:
     battery = parse_advert(advert(0x04, [0x00, 0x9A, 0xFF, 0x5C]), KEY)
 
-    assert battery == AirPodsBattery(None, Level(26, True), Level(92, False))
+    assert battery == {"right": Level(26, True), "case": Level(92, False)}
 
 
 def test_non_proximity_advert_is_ignored() -> None:
     assert parse_advert(bytes([0x10, 0x05]) + bytes(25), KEY) is None
-
-
-def test_merge_keeps_parts_the_newer_advert_does_not_report() -> None:
-    older = AirPodsBattery(Level(40, False), Level(41, False), Level(90, True))
-    newer = AirPodsBattery(Level(39, False), None, None)
-
-    assert older.merge(newer) == AirPodsBattery(Level(39, False), Level(41, False), Level(90, True))
 
 
 def test_resolves_core_spec_sample_address() -> None:

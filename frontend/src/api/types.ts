@@ -233,11 +233,13 @@ export interface MediaResponse {
 
 export type AirPodsStatus =
   | 'unsupported'
+  | 'disabled'
   | 'missing_keys'
   | 'invalid_config'
   | 'unavailable'
   | 'waiting'
   | 'seen'
+  | 'away'
 
 export interface BatteryLevel {
   percent: number
@@ -249,7 +251,7 @@ export interface AirPodsReading {
   left: BatteryLevel | null
   right: BatteryLevel | null
   case: BatteryLevel | null
-  /** Last advert from the own AirPods; old means they lie in the closed case. */
+  /** Last advert from the own AirPods that reported a level. */
   last_seen_at: string | null
 }
 

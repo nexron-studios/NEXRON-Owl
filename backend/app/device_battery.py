@@ -50,13 +50,19 @@ async def read_device_batteries() -> list[DeviceBattery]:
         for device in await _find(_CLASSIC_DEVICES_FILTER, [_CONTAINER_ID_PROPERTY])
         if (container := _container_of(device)) is not None
     }
-    batteries = []
-    for device in found:
-        value = _lookup(device, _BATTERY_PROPERTY)
-        percent = None if value is None else unbox_uint8(value)
-        # 255 and other values above 100 mean "unknown".
-        if percent is None or percent > 100:
-            continue
-        name = classic_names.get(_container_of(device)) or device.name
-        batteries.append(DeviceBattery(name=name, percent=percent))
-    return batteries
+    return [battery for device in found if (battery := _battery_of(device, classic_names))]
+
+
+def _battery_of(device: object, classic_names: dict[object, str]) -> DeviceBattery | None:
+    value = _lookup(device, _BATTERY_PROPERTY)
+    if value is None:
+        return None
+    try:
+        percent = unbox_uint8(value)
+        container = _container_of(device)
+    except TypeError:  # a property of an unexpected type; skip only this device
+        return None
+    # 255 and other values above 100 mean "unknown".
+    if percent > 100:
+        return None
+    return DeviceBattery(name=classic_names.get(container) or device.name, percent=percent)

@@ -9,11 +9,13 @@ from pydantic import BaseModel, Field
 
 AirPodsStatus = Literal[
     "unsupported",  # not Windows, or the Bluetooth wheels are missing
+    "disabled",  # NEXRON_TOKENSCOPE_BATTERIES_ENABLED=0
     "missing_keys",  # the widget config holds no AirPods keys yet
     "invalid_config",  # the widget config exists but cannot be read
     "unavailable",  # Bluetooth is off or the adapter is gone
     "waiting",  # scanning, no advert from the own AirPods yet
     "seen",
+    "away",  # heard before, silent for a while: in the closed case
 ]
 
 
@@ -28,7 +30,7 @@ class AirPodsReading(BaseModel):
     right: BatteryLevel | None = None
     case: BatteryLevel | None = None
     last_seen_at: datetime | None = Field(
-        default=None, description="Last advert from the own AirPods; old means they are in the closed case."
+        default=None, description="Last advert from the own AirPods that reported a level."
     )
 
 
