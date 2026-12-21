@@ -1,5 +1,5 @@
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { useIntervalFn } from '@vueuse/core'
+import { computed, onScopeDispose, ref, shallowRef } from 'vue'
+import { createSharedComposable, useIntervalFn } from '@vueuse/core'
 import { api } from '@/api/client'
 import type { MediaAction, MediaSession } from '@/api/types'
 
@@ -19,9 +19,10 @@ const OPTIMISTIC: Partial<Record<MediaAction, (session: MediaSession) => MediaSe
 
 /**
  * The track playing on this PC (Spotify or any app that reports to Windows'
- * media controls), read and steered through the own backend.
+ * media controls), read and steered through the own backend. Shared, so the
+ * backdrop and the player read one poll.
  */
-export const useMedia = () => {
+export const useMedia = createSharedComposable(() => {
   const session = shallowRef<MediaSession | null>(null)
   /** Shown in the empty state, so a pause still says what was on. */
   const lastSession = shallowRef<MediaSession | null>(null)
@@ -73,17 +74,8 @@ export const useMedia = () => {
     }
   }
 
-  const { pause, resume } = useIntervalFn(load, POLL_INTERVAL_MS, { immediate: false })
-
-  onMounted(() => {
-    void load()
-    resume()
-  })
-
-  onBeforeUnmount(() => {
-    pause()
-    controller?.abort()
-  })
+  useIntervalFn(load, POLL_INTERVAL_MS, { immediateCallback: true })
+  onScopeDispose(() => controller?.abort())
 
   return { session, lastSession, state, pendingAction, control }
-}
+})

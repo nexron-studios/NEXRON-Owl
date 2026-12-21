@@ -1,22 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { SystemStats } from '@/api/types'
 import { useI18n } from '@/composables/useI18n'
+import { useSystemStats } from '@/composables/useSystemStats'
 import { gaugeKindList, gaugesOf } from '@/utils/systemGauges'
-
-const { stats, isLoaded, isUnavailable } = defineProps<{
-  stats?: SystemStats
-  isLoaded: boolean
-  isUnavailable: boolean
-}>()
 
 const RING_RADIUS = 29
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS
 
 const { locale, t } = useI18n()
+const { stats, state } = useSystemStats()
 
-const gauges = computed(() => (stats ? gaugesOf(stats, locale.value) : []))
-const isLoading = computed(() => !isLoaded && !stats)
+const gauges = computed(() => (stats.value ? gaugesOf(stats.value, locale.value) : []))
+const isLoading = computed(() => state.value === 'loading')
+const isUnavailable = computed(() => state.value === 'unavailable')
 
 const subOf = (details: string[], isHot: boolean, kind: string): string => {
   if (isHot) return t('system.hot')

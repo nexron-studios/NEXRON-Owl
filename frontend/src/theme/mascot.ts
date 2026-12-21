@@ -1,6 +1,7 @@
 import { severityOf } from '@/theme/brands'
 import type { Severity } from '@/theme/brands'
 import type { ProviderId, ProviderStatus, ProviderUsage } from '@/api/types'
+import { primaryWindow, roundedPercent } from '@/utils/quota'
 
 /**
  * Situationen, die der Begleiter darstellen kann. Jede führt auf einen Topf
@@ -243,8 +244,8 @@ export function forcedMood(
 }
 
 export function severityOfPrimary(provider: ProviderUsage): Severity {
-  const primary = provider.windows.find((window) => window.primary) ?? provider.windows[0]
-  return primary ? severityOf(Math.round(primary.remaining_percent)) : 'ok'
+  const primary = primaryWindow(provider)
+  return primary ? severityOf(roundedPercent(primary.remaining_percent)) : 'ok'
 }
 
 /** Restkontingent des Hauptfensters – bestimmt die Spiellaune. */

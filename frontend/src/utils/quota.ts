@@ -53,6 +53,9 @@ export const orderedWindows = (provider: ProviderUsage): UsageWindow[] => {
 
 export const clampPercent = (value: number): number => Math.min(100, Math.max(0, value))
 
+/** The whole percent every figure, bar, badge and mascot judges by, so they never disagree. */
+export const roundedPercent = (value: number): number => Math.round(clampPercent(value))
+
 export const tierLabel = (provider: ProviderUsage): string | null =>
   provider.tier ? TIER_LABEL[provider.tier] : provider.plan
 
@@ -60,8 +63,7 @@ export const tierLabel = (provider: ProviderUsage): string | null =>
 export const quotaBadge = (provider: ProviderUsage, backendDown: boolean): QuotaBadge | undefined => {
   if (isAuthStatus(provider.status) || isAuthStatus(provider.warning_status)) return 'signedOut'
   const primary = primaryWindow(provider)
-  // Rounded like the figure on the card, so the badge never disagrees with it.
-  if (primary && severityOf(Math.round(primary.remaining_percent)) === 'critical') return 'critical'
+  if (primary && severityOf(roundedPercent(primary.remaining_percent)) === 'critical') return 'critical'
   if (provider.stale || backendDown) return 'stale'
   if (provider.status === 'ok' && primary) return 'live'
   return undefined

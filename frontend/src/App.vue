@@ -26,7 +26,7 @@ const { usage, health, providers, accountTones, isDemo, loading, backendError, b
 // Header and dashboard show the same state, one request for both.
 const { serviceStatuses } = useServiceStatus()
 const media = useMedia()
-const { ambient, coverSrc } = useCoverAmbient(computed(() => media.session.value?.cover_version))
+const { ambient } = useCoverAmbient()
 
 useDesktopWindow()
 
@@ -130,12 +130,6 @@ watch(
         :backend-hint="backendHint"
         :loading="loading"
         :placeholder-count="claudeSlots"
-        :media-session="media.session.value"
-        :last-media-session="media.lastSession.value"
-        :media-state="media.state.value"
-        :media-pending-action="media.pendingAction.value"
-        :cover-src="coverSrc"
-        @control="media.control"
       />
       <LogsView v-else-if="view === 'logs'" />
       <SettingsView v-else :health="health" :providers="usage?.providers ?? []" @changed="load" />

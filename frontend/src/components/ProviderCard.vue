@@ -14,10 +14,10 @@ import { useI18n } from "@/composables/useI18n";
 import { brandOf, severityOf } from "@/theme/brands";
 import type { Severity } from "@/theme/brands";
 import {
-  clampPercent,
   isAuthStatus,
   orderedWindows,
   primaryWindow,
+  roundedPercent,
   quotaBadge,
   relativeAge,
   tierLabel,
@@ -60,7 +60,7 @@ const toneStyle = computed(() => ({
 const primary = computed(() => primaryWindow(provider));
 const meters = computed(() => orderedWindows(provider));
 const remaining = computed(() =>
-  Math.round(clampPercent(primary.value?.remaining_percent ?? 0)),
+  roundedPercent(primary.value?.remaining_percent ?? 0),
 );
 const severity = computed(() => severityOf(remaining.value));
 const badge = computed(() => quotaBadge(provider, backendDown));

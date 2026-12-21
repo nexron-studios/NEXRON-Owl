@@ -1,5 +1,7 @@
-import { ref, shallowRef, watch, type Ref } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { createSharedComposable } from '@vueuse/core'
 import { api } from '@/api/client'
+import { useMedia } from '@/composables/useMedia'
 import { ambientFromPixels, type Ambient } from '@/utils/coverAmbient'
 
 /** Enough pixels for two hues, small enough to read back in well under a frame. */
@@ -21,7 +23,9 @@ const sampleAmbient = (image: HTMLImageElement): Ambient | null => {
  * Both switch only once the new cover has loaded, so cover, player glow and
  * backdrop change together; a grey or broken cover keeps the previous colours.
  */
-export const useCoverAmbient = (coverVersion: Ref<string | null | undefined>) => {
+export const useCoverAmbient = createSharedComposable(() => {
+  const { session } = useMedia()
+  const coverVersion = computed(() => session.value?.cover_version)
   const ambient = shallowRef<Ambient | null>(null)
   const coverSrc = ref<string | null>(null)
 
@@ -52,4 +56,4 @@ export const useCoverAmbient = (coverVersion: Ref<string | null | undefined>) =>
   )
 
   return { ambient, coverSrc }
-}
+})

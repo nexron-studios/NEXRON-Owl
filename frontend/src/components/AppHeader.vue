@@ -5,7 +5,7 @@ import { ChartColumn, LayoutGrid, RefreshCw, Settings, type LucideIcon } from '@
 import ServiceStatusBadge from '@/components/ServiceStatusBadge.vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useI18n } from '@/composables/useI18n'
-import { isAuthStatus, primaryWindow, relativeAge } from '@/utils/quota'
+import { isAuthStatus, primaryWindow, relativeAge, roundedPercent } from '@/utils/quota'
 import { isDisrupted } from '@/utils/serviceStatus'
 import type { ProviderUsage, ServiceStatus } from '@/api/types'
 import codexMark from '@/assets/logos/codex-mark.png'
@@ -52,7 +52,7 @@ const codexLine = computed(() => {
   const primary = primaryWindow(codex)
   const age = relativeAge(codex.fetched_at, now.value, locale.value, t('provider.justNow'))
   return primary
-    ? t('header.codexLine', { value: Math.round(primary.remaining_percent), age })
+    ? t('header.codexLine', { value: roundedPercent(primary.remaining_percent), age })
     : t('header.codexNoData')
 })
 </script>

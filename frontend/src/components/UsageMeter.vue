@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { severityOf } from "@/theme/brands";
 import { useI18n } from "@/composables/useI18n";
 import { useResetCountdown } from "@/composables/useResetCountdown";
-import { clampPercent, SEVERITY_COLOR } from "@/utils/quota";
+import { roundedPercent, SEVERITY_COLOR } from "@/utils/quota";
 import {
   Tooltip,
   TooltipContent,
@@ -24,7 +24,7 @@ const { countdown, resetDate } = useResetCountdown(() => resetsAt);
  * Gefüllt heißt *verfügbar* – wie die große Zahl der Kachel. Sonst wächst
  * der Balken in die eine Richtung und die Zahl daneben in die andere.
  */
-const value = computed(() => Math.round(clampPercent(remaining)));
+const value = computed(() => roundedPercent(remaining));
 const severity = computed(() => severityOf(value.value));
 
 // Claude liefert für ein unberührtes Fenster keinen Reset: Es startet erst

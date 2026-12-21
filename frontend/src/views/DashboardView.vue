@@ -5,11 +5,11 @@ import ProviderCardPlaceholder from '@/components/ProviderCardPlaceholder.vue'
 import DashboardClock from '@/components/dashboard/DashboardClock.vue'
 import DashboardPlayer from '@/components/dashboard/DashboardPlayer.vue'
 import DashboardSystem from '@/components/dashboard/DashboardSystem.vue'
+import { useCoverAmbient } from '@/composables/useCoverAmbient'
 import { useI18n } from '@/composables/useI18n'
-import type { MediaState } from '@/composables/useMedia'
-import { useSystemStats } from '@/composables/useSystemStats'
+import { useMedia } from '@/composables/useMedia'
 import { scopeOf } from '@/utils/scope'
-import type { MediaAction, MediaSession, ProviderUsage } from '@/api/types'
+import type { ProviderUsage } from '@/api/types'
 
 defineProps<{
   /** Claude logins only; Codex lives in the header. */
@@ -21,35 +21,25 @@ defineProps<{
   backendHint?: string
   loading?: boolean
   placeholderCount: number
-  mediaSession: MediaSession | null
-  lastMediaSession: MediaSession | null
-  mediaState: MediaState
-  mediaPendingAction?: MediaAction
-  coverSrc: string | null
 }>()
 
-defineEmits<{ control: [action: MediaAction] }>()
-
 const { t } = useI18n()
-const system = useSystemStats()
+const media = useMedia()
+const { coverSrc } = useCoverAmbient()
 </script>
 
 <template>
   <main class="grid min-h-0 grid-rows-[minmax(0,1fr)_244px] gap-3">
     <div class="grid min-h-0 grid-cols-[276px_172px_minmax(0,1fr)] gap-3">
       <DashboardClock :is-offline="Boolean(backendError)" />
-      <DashboardSystem
-        :stats="backendError ? undefined : system.stats.value"
-        :is-loaded="system.isLoaded.value"
-        :is-unavailable="Boolean(backendError) || system.isUnavailable.value"
-      />
+      <DashboardSystem />
       <DashboardPlayer
-        :session="mediaSession"
-        :last-session="lastMediaSession"
-        :state="backendError ? 'unavailable' : mediaState"
-        :pending-action="mediaPendingAction"
+        :session="media.session.value"
+        :last-session="media.lastSession.value"
+        :state="media.state.value"
+        :pending-action="media.pendingAction.value"
         :cover-src="coverSrc"
-        @control="$emit('control', $event)"
+        @control="media.control"
       />
     </div>
 
