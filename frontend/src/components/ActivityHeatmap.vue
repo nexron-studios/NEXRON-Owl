@@ -4,7 +4,7 @@ import { useI18n } from '@/composables/useI18n'
 import type { ActivityCell } from '@/api/types'
 import { CalendarRange } from '@lucide/vue'
 
-const props = defineProps<{ cells: ActivityCell[]; compact: Intl.NumberFormat }>()
+const { cells, compact } = defineProps<{ cells: ActivityCell[]; compact: Intl.NumberFormat }>()
 
 const { language, t } = useI18n()
 
@@ -18,17 +18,16 @@ const LABELLED = [0, 2, 4, 6]
 const HOUR_TICKS = [0, 6, 12, 18]
 
 /**
- * Sequenzielle Rampe, ein Ton, hell → dunkel gegen die dunkle Fläche gedreht:
- * mehr Verbrauch ist heller. Absichtlich weder Koralle noch Türkis – das
- * Raster zeigt Menge über beide Anbieter hinweg, nicht Identität.
- * Geprüft gegen #16161a (monotone Lichtheit, ΔL ≥ 0.06, helles Ende 2,4:1).
+ * Sequenzielle Rampe, ein Ton in steigender Deckkraft: mehr Verbrauch ist
+ * heller. Absichtlich Eis statt Koralle oder Blau – das Raster zeigt Menge
+ * über alle Logins hinweg, nicht Identität.
  */
-const RAMP = ['#454b9e', '#5a68c8', '#7488e6', '#94a9f7']
-const EMPTY = 'rgb(255 255 255 / 6%)'
+const RAMP = ['bg-ice/25', 'bg-ice/45', 'bg-ice/70', 'bg-ice/95']
+const EMPTY = 'bg-glass-strong'
 
 const byKey = computed(() => {
   const map = new Map<number, ActivityCell>()
-  for (const cell of props.cells) map.set(cell.weekday * 24 + cell.hour, cell)
+  for (const cell of cells) map.set(cell.weekday * 24 + cell.hour, cell)
   return map
 })
 
@@ -38,7 +37,7 @@ const byKey = computed(() => {
  * auf der untersten Stufe.
  */
 const steps = computed(() => {
-  const values = props.cells
+  const values = cells
     .map((cell) => cell.tokens)
     .filter((value) => value > 0)
     .sort((a, b) => a - b)
@@ -65,13 +64,13 @@ const rows = computed(() =>
       return {
         hour,
         tokens,
-        color: colorOf(tokens),
+        tone: colorOf(tokens),
         title: cell
           ? t('heat.cell', {
               day: label,
               hour,
               messages: cell.messages,
-              tokens: props.compact.format(tokens),
+              tokens: compact.format(tokens),
             })
           : t('heat.emptyCell', { day: label, hour }),
       }
@@ -80,7 +79,7 @@ const rows = computed(() =>
 )
 
 const busiest = computed(() =>
-  props.cells.reduce<ActivityCell | null>(
+  cells.reduce<ActivityCell | null>(
     (best, cell) => (!best || cell.messages > best.messages ? cell : best),
     null,
   ),
@@ -97,41 +96,49 @@ const summary = computed(() =>
 </script>
 
 <template>
-  <figure class="heat">
-    <figcaption class="head">
-      <span class="title">
-        <CalendarRange class="size-[0.9rem] shrink-0 opacity-80" aria-hidden="true" />
+  <figure class="m-0 flex flex-col gap-1.5">
+    <figcaption class="flex items-center justify-between gap-2">
+      <span class="flex min-w-0 items-center gap-1.5 text-[12px] font-[600] whitespace-nowrap text-ink">
+        <CalendarRange class="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
         {{ t('heat.title') }}
       </span>
-      <span class="legend" aria-hidden="true">
+      <span class="flex shrink-0 items-center gap-0.5 text-[10px] font-[500] text-ink-subtle" aria-hidden="true">
         {{ t('heat.less') }}
-        <i v-for="color in RAMP" :key="color" :style="{ background: color }" />
+        <i v-for="tone in RAMP" :key="tone" class="size-2 rounded-[2px]" :class="tone" />
         {{ t('heat.more') }}
       </span>
     </figcaption>
 
-    <div class="grid" role="img" :aria-label="summary">
+    <!-- Feste Spur für die Wochentage, danach 24 gleich breite Stunden; 2 px
+         Fläche als Trenner, kein Rahmen um die Zellen. -->
+    <div class="grid grid-cols-[1.1rem_repeat(24,1fr)] items-center gap-0.5" role="img" :aria-label="summary">
       <template v-for="row in rows" :key="row.weekday">
-        <span class="day" :class="{ shown: row.labelled }" aria-hidden="true">
+        <span
+          class="pr-0.5 text-right text-[10px] leading-none font-[500] text-ink-subtle tabular-nums"
+          aria-hidden="true"
+        >
           {{ row.labelled ? row.label : '' }}
         </span>
         <span
           v-for="cell in row.cells"
           :key="cell.hour"
-          class="cell"
-          :style="{ background: cell.color }"
+          class="aspect-square min-h-2 rounded-[2px]"
+          :class="cell.tone"
           :title="cell.title"
         />
       </template>
     </div>
 
-    <div class="axis" aria-hidden="true">
+    <div
+      class="grid grid-cols-[1.1rem_repeat(24,1fr)] items-center gap-0.5 text-[10px] font-[500] text-ink-subtle"
+      aria-hidden="true"
+    >
       <!-- Die Ticks sitzen auf derselben Spur wie die Zellen, sonst zeigt
            „12“ nicht auf die zwölfte Stunde. -->
       <span
         v-for="(hour, index) in HOUR_TICKS"
         :key="hour"
-        class="tick"
+        class="tabular-nums"
         :style="{ gridColumn: `${2 + index * 6} / span 6` }"
       >
         {{ language === 'en' ? `${hour}:00` : `${hour} Uhr` }}
@@ -139,79 +146,3 @@ const summary = computed(() =>
     </div>
   </figure>
 </template>
-
-<style scoped>
-.heat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin: 0;
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.title {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: #f4f4f6;
-  font-size: 0.75rem;
-  font-weight: 800;
-}
-
-.legend {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  color: #9a9aa4;
-  font-size: 0.5625rem;
-}
-
-.legend i {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 2px;
-}
-
-.grid {
-  display: grid;
-  /* Feste Spur für die Wochentage, danach 24 gleich breite Stunden. */
-  grid-template-columns: 1.1rem repeat(24, 1fr);
-  /* 2 px Fläche als Trenner – kein Rahmen um die Zellen. */
-  gap: 2px;
-  align-items: center;
-}
-
-.day {
-  color: #9a9aa4;
-  font-size: 0.5625rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  text-align: right;
-  padding-right: 0.15rem;
-}
-
-.cell {
-  aspect-ratio: 1;
-  border-radius: 2px;
-  min-height: 0.5rem;
-}
-
-.axis {
-  display: grid;
-  grid-template-columns: 1.1rem repeat(24, 1fr);
-  gap: 2px;
-  align-items: center;
-  color: #9a9aa4;
-  font-size: 0.5625rem;
-}
-
-.tick {
-  font-variant-numeric: tabular-nums;
-}
-</style>
