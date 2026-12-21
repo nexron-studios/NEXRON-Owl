@@ -33,11 +33,14 @@ WIDTH, HEIGHT = 1280, 340
 CORNER_RADIUS = 28
 SIDE_MARGIN = 90
 GLYPH_SIZE = 102
+# A mark taller than wide may rise above the cap height, or it reads smaller than the name.
+TALL_GLYPH_HEIGHT = 136
 GAP = 40
 LOGO_HEIGHT = 72
 WORDMARK_SIZE = 118
 TAGLINE_SIZE = 34
 ROW_BASELINE = 182
+GLYPH_CENTRE_Y = ROW_BASELINE - 97 + GLYPH_SIZE / 2
 TAGLINE_BASELINE = 262
 PATTERN_STEP = 30
 
@@ -74,8 +77,21 @@ def embedded_image(path: Path, x: float, y: float, width: float, height: float) 
             f'preserveAspectRatio="xMidYMid meet" href="data:{mime};base64,{data}"/>')
 
 
+def glyph_box(path: Path) -> tuple[float, float]:
+    """Width and height of the glyph on the row: square for wide marks, slim and taller for tall ones."""
+    match = re.search(r'viewBox="([^"]+)"', path.read_text(encoding="utf-8")) if path.suffix == ".svg" else None
+    if not match:
+        return GLYPH_SIZE, GLYPH_SIZE
+    _, _, width, height = (float(value) for value in match.group(1).replace(",", " ").split())
+    aspect = width / height
+    if aspect >= 1:
+        return GLYPH_SIZE, GLYPH_SIZE
+    glyph_height = min(TALL_GLYPH_HEIGHT, GLYPH_SIZE / aspect)
+    return glyph_height * aspect, glyph_height
+
+
 def nexron_width() -> float:
-    view_box = re.search(r'viewBox="([^"]+)"', NEXRON_LOGO.read_text()).group(1).split()
+    view_box = re.search(r'viewBox="([^"]+)"', NEXRON_LOGO.read_text(encoding="utf-8")).group(1).split()
     return LOGO_HEIGHT * float(view_box[2]) / float(view_box[3])
 
 
@@ -132,11 +148,12 @@ def banner(config: dict, base: Path, glyph: Path, variant: str) -> str:
     tagline_font = TTFont(base / config["tagline_font"] if "tagline_font" in config else DEFAULT_TAGLINE_FONT)
     name, tagline_text = config["name"].upper(), config["tagline"]
 
-    fixed = GLYPH_SIZE + GAP + GAP + 2 + GAP + nexron_width()
+    glyph_width, glyph_height = glyph_box(glyph)
+    fixed = glyph_width + GAP + GAP + 2 + GAP + nexron_width()
     size = fitted_size(wordmark_font, name, WORDMARK_SIZE, WIDTH - 2 * SIDE_MARGIN - fixed)
     _, name_width = outline(wordmark_font, name, 0, 0, size)
     left = (WIDTH - fixed - name_width) / 2
-    name_x = left + GLYPH_SIZE + GAP
+    name_x = left + glyph_width + GAP
     cap_shift = (WORDMARK_SIZE - size) * 0.36  # keep smaller names vertically centred on the row
     wordmark, _ = outline(wordmark_font, name, name_x, ROW_BASELINE - cap_shift, size)
     divider_x = name_x + name_width + GAP
@@ -157,7 +174,7 @@ def banner(config: dict, base: Path, glyph: Path, variant: str) -> str:
 <rect width="{WIDTH}" height="{HEIGHT}" fill="url(#glow)"/>
 </g>
 <rect x="0.75" y="0.75" width="{WIDTH - 1.5}" height="{HEIGHT - 1.5}" rx="{CORNER_RADIUS}" fill="none" stroke="{surface["border"]}" stroke-width="1.5"/>
-{embedded_image(glyph, left, ROW_BASELINE - 97, GLYPH_SIZE, GLYPH_SIZE)}
+{embedded_image(glyph, left, GLYPH_CENTRE_Y - glyph_height / 2, glyph_width, glyph_height)}
 <path d="{wordmark}" fill="{surface["ink"]}"/>
 <rect x="{divider_x:.1f}" y="92" width="2" height="88" rx="1" fill="{surface["border"]}"/>
 {embedded_image(NEXRON_LOGO, divider_x + 2 + GAP, 100, nexron_width(), LOGO_HEIGHT)}
@@ -171,13 +188,13 @@ def main() -> None:
     if len(sys.argv) != 2:
         sys.exit("usage: generate_banner.py <path/to/banner.json>")
     config_path = Path(sys.argv[1]).resolve()
-    config = json.loads(config_path.read_text())
+    config = json.loads(config_path.read_text(encoding="utf-8"))
     glyph = (config_path.parent / config["glyph"]).resolve()
     if not glyph.exists():
         sys.exit(f"glyph not found: {glyph}")
     out = (config_path.parent / config.get("out", ".")).resolve()
     for variant in SURFACES:
-        (out / f"readme-banner-{variant}.svg").write_text(banner(config, config_path.parent, glyph, variant))
+        (out / f"readme-banner-{variant}.svg").write_text(banner(config, config_path.parent, glyph, variant), encoding="utf-8")
     print(f"wrote readme-banner-dark.svg and readme-banner-light.svg to {out}")
 
 
