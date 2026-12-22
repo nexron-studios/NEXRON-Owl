@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, ref, shallowRef } from 'vue'
 import { createSharedComposable, useIntervalFn } from '@vueuse/core'
 import { api } from '@/api/client'
-import type { MediaAction, MediaSession } from '@/api/types'
+import type { MediaAction, MediaSession, RepeatMode } from '@/api/types'
 
 /** The backend asks Windows on each call; skips by phone show up within this. */
 const POLL_INTERVAL_MS = 2_000
@@ -9,12 +9,16 @@ const POLL_INTERVAL_MS = 2_000
 export const mediaStateList = ['loading', 'unavailable', 'idle', 'active'] as const
 export type MediaState = (typeof mediaStateList)[number]
 
+/** The order Spotify's own repeat button cycles through. */
+const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: 'all', all: 'one', one: 'off' }
+
 const OPTIMISTIC: Partial<Record<MediaAction, (session: MediaSession) => MediaSession>> = {
   play_pause: (session) => ({
     ...session,
     status: session.status === 'playing' ? 'paused' : 'playing',
   }),
   toggle_shuffle: (session) => ({ ...session, shuffle: !session.shuffle }),
+  cycle_repeat: (session) => ({ ...session, repeat: NEXT_REPEAT[session.repeat ?? 'off'] }),
 }
 
 /**

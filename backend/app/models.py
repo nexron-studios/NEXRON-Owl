@@ -299,7 +299,10 @@ class SystemStats(BaseModel):
 
 PlaybackStatus = Literal["playing", "paused", "stopped"]
 
-MediaAction = Literal["play_pause", "next", "previous", "toggle_shuffle"]
+#: Spotify's names: "all" repeats the playlist or album, "one" the track.
+RepeatMode = Literal["off", "all", "one"]
+
+MediaAction = Literal["play_pause", "next", "previous", "toggle_shuffle", "cycle_repeat"]
 
 
 class MediaSession(BaseModel):
@@ -318,6 +321,7 @@ class MediaSession(BaseModel):
     #: client extrapolates from here instead of polling every second.
     position_updated_at: datetime | None = None
     shuffle: bool | None = None
+    repeat: RepeatMode | None = None
     #: Short hash of the cover image for cache-busting ``/api/media/cover?v=``.
     cover_version: str | None = None
 

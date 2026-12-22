@@ -15,6 +15,7 @@ const session = (overrides: Partial<MediaSession>): MediaSession => ({
   duration_seconds: 200,
   position_updated_at: REPORTED_AT,
   shuffle: false,
+  repeat: 'off',
   cover_version: null,
   ...overrides,
 })

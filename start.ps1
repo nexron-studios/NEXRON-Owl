@@ -105,7 +105,7 @@ $backendReady = $LASTEXITCODE -eq 0
 # The WinRT wheels only feed the player and the battery card. They count as missing until one
 # install attempt failed for this requirements.txt; then the rest starts without them.
 $mediaMarker = Join-Path $backend '.venv\media-unavailable'
-& $python -c 'import winrt.windows.media.control, winrt.windows.devices.bluetooth.advertisement, winrt.windows.devices.enumeration' 2>$null
+& $python -c 'import winrt.windows.media, winrt.windows.media.control, winrt.windows.devices.bluetooth.advertisement, winrt.windows.devices.enumeration' 2>$null
 $mediaReady = $LASTEXITCODE -eq 0
 $mediaGivenUp = (Test-Path $mediaMarker) -and ((Get-Item $mediaMarker).LastWriteTime -gt (Get-Item $requirements).LastWriteTime)
 if (-not $mediaReady -and -not $mediaGivenUp) { $backendReady = $false }
@@ -123,7 +123,7 @@ if (-not $backendReady) {
 
     # shortcut: a pip run that fails on the winrt wheels installs nothing, so a
     # fresh venv on such a Python still stops above; split requirements if that happens.
-    & $python -c 'import winrt.windows.media.control, winrt.windows.devices.bluetooth.advertisement, winrt.windows.devices.enumeration' 2>$null
+    & $python -c 'import winrt.windows.media, winrt.windows.media.control, winrt.windows.devices.bluetooth.advertisement, winrt.windows.devices.enumeration' 2>$null
     if ($LASTEXITCODE -ne 0) {
         Set-Content -Path $mediaMarker -Value 'winrt import failed after pip install'
         Write-Warning 'Die Windows-Module fuer Player und Akkus liessen sich nicht installieren. Beide bleiben leer, alles andere laeuft.'

@@ -10,8 +10,10 @@ from app.media import (
     MediaService,
     app_name_from_id,
     image_content_type,
+    next_repeat_code,
     pick_session_index,
     position_updated_at,
+    repeat_from_code,
     status_from_playback,
     timeline_seconds,
 )
@@ -31,6 +33,20 @@ class AppNameTests(unittest.TestCase):
             "ZuneMusic",
         )
         self.assertEqual(app_name_from_id(r"C:\Apps\foobar2000.exe"), "Foobar2000")
+
+
+class RepeatTests(unittest.TestCase):
+    def test_maps_windows_repeat_codes_to_spotify_names(self) -> None:
+        self.assertEqual(repeat_from_code(0), "off")
+        self.assertEqual(repeat_from_code(1), "one")
+        self.assertEqual(repeat_from_code(2), "all")
+        self.assertIsNone(repeat_from_code(None))
+
+    def test_cycles_off_all_one_like_spotify(self) -> None:
+        self.assertEqual(next_repeat_code(0), 2)
+        self.assertEqual(next_repeat_code(2), 1)
+        self.assertEqual(next_repeat_code(1), 0)
+        self.assertEqual(next_repeat_code(None), 2)
 
 
 class PlaybackStatusTests(unittest.TestCase):

@@ -208,7 +208,11 @@ export interface SystemStats {
 
 export type PlaybackStatus = 'playing' | 'paused' | 'stopped'
 
-export type MediaAction = 'play_pause' | 'next' | 'previous' | 'toggle_shuffle'
+export type MediaAction = 'play_pause' | 'next' | 'previous' | 'toggle_shuffle' | 'cycle_repeat'
+
+export const repeatModeList = ['off', 'all', 'one'] as const
+/** Spotify's names: `all` repeats the playlist or album, `one` the track. */
+export type RepeatMode = (typeof repeatModeList)[number]
 
 /** What a media app (usually Spotify) reports to Windows' media controls. */
 export interface MediaSession {
@@ -223,6 +227,8 @@ export interface MediaSession {
   /** While playing, the client extrapolates the position from here. */
   position_updated_at: string | null
   shuffle: boolean | null
+  /** `null` when the app offers no repeat. */
+  repeat: RepeatMode | null
   /** Changes with the cover image; goes into the cover URL to bust caches. */
   cover_version: string | null
 }

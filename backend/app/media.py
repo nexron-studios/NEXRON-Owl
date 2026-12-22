@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 
-from .models import MediaAction, MediaResponse, MediaSession, PlaybackStatus
+from .models import MediaAction, MediaResponse, MediaSession, PlaybackStatus, RepeatMode
 from .normalize import now
 
 try:
@@ -27,6 +27,11 @@ try:
     from winrt.windows.storage.streams import Buffer, InputStreamOptions
 except ImportError:  # not Windows, or the winrt wheels are not installed
     WinSessionManager = None
+
+try:
+    from winrt.windows.media import MediaPlaybackAutoRepeatMode
+except ImportError:  # an older venv without the wheel: the player works, repeat stays hidden
+    MediaPlaybackAutoRepeatMode = None
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +49,12 @@ COVER_VERSION_LENGTH = 12
 _PLAYBACK_CHANGING = 2
 _PLAYBACK_PLAYING = 4
 _PLAYBACK_PAUSED = 5
+
+# MediaPlaybackAutoRepeatMode values, in Spotify's naming.
+_REPEAT_BY_CODE: dict[int, RepeatMode] = {0: "off", 1: "one", 2: "all"}
+_CODE_BY_REPEAT = {mode: code for code, mode in _REPEAT_BY_CODE.items()}
+#: The order Spotify's own repeat button cycles through.
+_NEXT_REPEAT: dict[RepeatMode, RepeatMode] = {"off": "all", "all": "one", "one": "off"}
 
 #: WinRT's zero DateTime (1601-01-01) means "never updated".
 _EARLIEST_REAL_UPDATE = datetime(2000, 1, 1, tzinfo=timezone.utc)
@@ -75,6 +86,17 @@ def status_from_playback(code: int) -> PlaybackStatus:
     if code in (_PLAYBACK_PLAYING, _PLAYBACK_CHANGING):
         return "playing"
     return "stopped"
+
+
+def repeat_from_code(code: int | None) -> RepeatMode | None:
+    """``None`` when the app does not report a repeat mode."""
+    return None if code is None else _REPEAT_BY_CODE.get(code)
+
+
+def next_repeat_code(code: int | None) -> int:
+    """Off -> all -> one -> off, like Spotify's button; an unknown mode starts at all."""
+    current = repeat_from_code(code) or "off"
+    return _CODE_BY_REPEAT[_NEXT_REPEAT[current]]
 
 
 def timeline_seconds(
@@ -243,6 +265,7 @@ class MediaService:
             if duration is not None
             else None,
             shuffle=playback.is_shuffle_active,
+            repeat=_repeat_of(playback),
             cover_version=hashlib.sha1(cover.data).hexdigest()[:COVER_VERSION_LENGTH]
             if cover
             else None,
@@ -261,6 +284,23 @@ class MediaService:
             case "toggle_shuffle":
                 is_active = bool(session.get_playback_info().is_shuffle_active)
                 await session.try_change_shuffle_active_async(not is_active)
+            case "cycle_repeat":
+                if MediaPlaybackAutoRepeatMode is None:
+                    raise HTTPException(status_code=409, detail="Repeat needs winrt-Windows.Media")
+                code = next_repeat_code(_repeat_code(session.get_playback_info()))
+                await session.try_change_auto_repeat_mode_async(MediaPlaybackAutoRepeatMode(code))
+
+
+def _repeat_code(playback: object) -> int | None:
+    mode = playback.auto_repeat_mode
+    return None if mode is None else int(mode)
+
+
+def _repeat_of(playback: object) -> RepeatMode | None:
+    # Without the wheel, reading the property itself raises.
+    if MediaPlaybackAutoRepeatMode is None or not playback.controls.is_repeat_enabled:
+        return None
+    return repeat_from_code(_repeat_code(playback))
 
 
 def _age(moment: datetime) -> float:
