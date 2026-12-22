@@ -8,12 +8,12 @@
 
 <br><br>
 
-<img src="https://img.shields.io/badge/Raspberry_Pi-7%22_kiosk-7ab8ee?style=flat-square&labelColor=07090d&logo=raspberrypi&logoColor=f4f6fa" alt="Raspberry Pi 7-inch kiosk">
-<img src="https://img.shields.io/badge/Tauri-desktop-7ab8ee?style=flat-square&labelColor=07090d&logo=tauri&logoColor=f4f6fa" alt="Tauri desktop app">
-<img src="https://img.shields.io/badge/Vue-3-7ab8ee?style=flat-square&labelColor=07090d&logo=vuedotjs&logoColor=f4f6fa" alt="Vue 3">
-<img src="https://img.shields.io/badge/FastAPI-local_only-7ab8ee?style=flat-square&labelColor=07090d&logo=fastapi&logoColor=f4f6fa" alt="FastAPI, local only">
-<img src="https://img.shields.io/badge/Spotify-cover_colours-7ab8ee?style=flat-square&labelColor=07090d&logo=spotify&logoColor=f4f6fa" alt="Spotify, colours from the cover">
-<img src="https://img.shields.io/badge/license-MIT-7ab8ee?style=flat-square&labelColor=07090d" alt="MIT license">
+<img src="https://img.shields.io/badge/Raspberry_Pi-7%22_kiosk-4d7cff?style=flat-square&labelColor=19191a&logo=raspberrypi&logoColor=f4f6fa" alt="Raspberry Pi 7-inch kiosk">
+<img src="https://img.shields.io/badge/Tauri-desktop-4d7cff?style=flat-square&labelColor=19191a&logo=tauri&logoColor=f4f6fa" alt="Tauri desktop app">
+<img src="https://img.shields.io/badge/Vue-3-4d7cff?style=flat-square&labelColor=19191a&logo=vuedotjs&logoColor=f4f6fa" alt="Vue 3">
+<img src="https://img.shields.io/badge/FastAPI-local_only-4d7cff?style=flat-square&labelColor=19191a&logo=fastapi&logoColor=f4f6fa" alt="FastAPI, local only">
+<img src="https://img.shields.io/badge/Spotify-cover_colours-4d7cff?style=flat-square&labelColor=19191a&logo=spotify&logoColor=f4f6fa" alt="Spotify, colours from the cover">
+<img src="https://img.shields.io/badge/license-MIT-4d7cff?style=flat-square&labelColor=19191a" alt="MIT license">
 
 </div>
 
@@ -35,14 +35,14 @@ einem Anbieter und nie mit einem Token.
 ![Owl auf dem 7"-Panel: Uhr und Wetter, PC-Auslastung, Spotify-Player und zwei Claude-Kacheln](docs/screenshots/dashboard.webp)
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"background": "#07090d", "primaryColor": "#151a22", "primaryTextColor": "#f4f6fa", "primaryBorderColor": "#2b5a8a", "lineColor": "#7ab8ee", "secondaryColor": "#151a22", "tertiaryColor": "#151a22"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"background": "#07090d", "primaryColor": "#151a22", "primaryTextColor": "#f4f6fa", "primaryBorderColor": "#2a4fd6", "lineColor": "#4d7cff", "secondaryColor": "#151a22", "tertiaryColor": "#151a22"}}}%%
 flowchart LR
   ui["Vue-Oberfläche<br/>1024 × 600"] -- "/api" --> api["FastAPI<br/>nur 127.0.0.1"]
   api --> quota["OAuth-Usage-Endpunkte<br/>Restkontingent, Reset"]
   api --> logs["~/.claude · ~/.codex<br/>JSONL-Logs"]
   api --> pc["psutil · nvidia-smi<br/>CPU, GPU, RAM"]
   api --> media["Windows-Mediensteuerung<br/>Titel, Cover, Steuerung"]
-  classDef brand fill:#7ab8ee,stroke:#7ab8ee,color:#07090d
+  classDef brand fill:#4d7cff,stroke:#4d7cff,color:#07090d
   class api brand
 ```
 
