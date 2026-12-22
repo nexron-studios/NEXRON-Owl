@@ -244,8 +244,9 @@ onMounted(() => {
   if (!reduceMotion.value) advance(forced.value)
 })
 
-// The dashboard is kept alive while another view is open. Its DOM is detached
-// then, which pauses the video, so the rotation rests and resumes on return.
+// The dashboard is kept alive while another view is open. The rotation rests
+// meanwhile, and a return starts a fresh round, so an outage that began while
+// the dashboard was hidden shows at once instead of after a stale clip.
 onDeactivated(() => {
   isActive = false
   clearTimer()
@@ -255,19 +256,11 @@ onDeactivated(() => {
 })
 
 onActivated(() => {
-  // Vue also calls this right after the first mount; only a real return resumes.
+  // Vue also calls this right after the first mount, when the rotation already runs.
   if (isActive) return
   isActive = true
-  clearTimer()
-  const slotToken = slot.value?.token
-  // A clip that was still loading when the view left is dropped: start a fresh round.
-  if (!activeVideo || slotToken === undefined || pending) {
-    if (!reduceMotion.value) advance(forced.value)
-    return
-  }
-  void activeVideo.play().catch(() => undefined)
-  armPlaybackGuard(slotToken, activeVideo)
-  beginDwell()
+  // Under reduced motion only a forced clip (an outage) is shown, as on mount.
+  if (!reduceMotion.value || slot.value) advance(forced.value)
 })
 
 onBeforeUnmount(() => {

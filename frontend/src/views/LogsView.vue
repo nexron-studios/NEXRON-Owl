@@ -2,7 +2,9 @@
 import { computed, onActivated, ref, watch } from 'vue'
 import LogsProjectList from '@/components/logs/LogsProjectList.vue'
 import LogsRhythmCard from '@/components/logs/LogsRhythmCard.vue'
+import LogsRhythmCardSkeleton from '@/components/logs/LogsRhythmCardSkeleton.vue'
 import LogsStatTiles from '@/components/logs/LogsStatTiles.vue'
+import LogsStatTilesSkeleton from '@/components/logs/LogsStatTilesSkeleton.vue'
 import TouchSegmented from '@/components/TouchSegmented.vue'
 import { useLogSummary } from '@/composables/useLogSummary'
 import { useSettings } from '@/composables/useSettings'
@@ -32,9 +34,10 @@ const dayOptions = computed(() => [
 // A failed first load has nothing to show beside the error, so the list takes the row.
 const showsErrorOnly = computed(() => Boolean(error.value) && !summary.value)
 // A new range or grouping keeps the old numbers visible, dimmed, until the new ones land.
-const dimmed = computed(() =>
-  loading.value && summary.value ? 'opacity-55 transition-opacity duration-150' : 'transition-opacity duration-150',
-)
+const dimmed = computed(() => [
+  'transition-opacity duration-150',
+  { 'opacity-55': loading.value && summary.value },
+])
 
 const reload = () => void load(settings.value.logDays, groupBy.value as LogGroupBy)
 
@@ -51,7 +54,10 @@ onActivated(reload)
       <TouchSegmented v-model="settings.logDays" :label="t('logs.range')" :options="dayOptions" />
     </div>
 
-    <LogsStatTiles v-if="!showsErrorOnly" :summary :class="dimmed" />
+    <template v-if="!showsErrorOnly">
+      <LogsStatTiles v-if="summary" :summary :class="dimmed" />
+      <LogsStatTilesSkeleton v-else />
+    </template>
 
     <!-- The grid on the left at a fixed width, the breakdown takes the rest:
          the cells are square and do not grow, the bars gain from every pixel. -->
@@ -59,7 +65,10 @@ onActivated(reload)
       class="grid min-h-0 flex-1 gap-3"
       :class="showsErrorOnly ? 'grid-cols-1' : 'grid-cols-[minmax(19rem,23rem)_1fr]'"
     >
-      <LogsRhythmCard v-if="!showsErrorOnly" :summary :class="dimmed" />
+      <template v-if="!showsErrorOnly">
+        <LogsRhythmCard v-if="summary" :summary :class="dimmed" />
+        <LogsRhythmCardSkeleton v-else />
+      </template>
       <LogsProjectList :summary :error :loading :class="dimmed" @retry="reload" />
     </div>
   </main>

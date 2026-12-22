@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { api } from '@/api/client'
 import type { ServiceStatus } from '@/api/types'
@@ -17,22 +17,18 @@ const POLL_INTERVAL_MS = 30 * 1000
 export const useServiceStatus = () => {
   const { settings } = useSettings()
 
-  const allStatuses = shallowRef<ServiceStatus[]>([])
-  // True once the first answer (or failure) is in, so the header can stop showing placeholders.
-  const isLoaded = ref(false)
+  // Undefined until the first answer (or failure), so the header shows placeholders meanwhile.
+  const allStatuses = shallowRef<ServiceStatus[]>()
   let controller: AbortController | undefined
 
   // Ein ausgeblendeter Anbieter soll auch mit seiner Störung nicht auftauchen.
-  const serviceStatuses = computed(() =>
-    allStatuses.value.filter((status) => settings.value.enabledProviders[status.provider]),
-  )
+  const serviceStatuses = computed(() => {
+    if (!settings.value.showServiceStatus) return []
+    return allStatuses.value?.filter((status) => settings.value.enabledProviders[status.provider])
+  })
 
   const load = async () => {
-    if (!settings.value.showServiceStatus) {
-      allStatuses.value = []
-      isLoaded.value = true
-      return
-    }
+    if (!settings.value.showServiceStatus) return
 
     controller?.abort()
     controller = new AbortController()
@@ -46,8 +42,8 @@ export const useServiceStatus = () => {
       if (error instanceof DOMException && error.name === 'AbortError') return
       // Das Backend fehlt ganz – dafür zeigt das Dashboard schon ein Banner.
       console.warn('service_status.load_failed', { error })
+      allStatuses.value ??= []
     }
-    isLoaded.value = true
   }
 
   const { pause, resume } = useIntervalFn(load, POLL_INTERVAL_MS, { immediate: false })
@@ -67,5 +63,5 @@ export const useServiceStatus = () => {
     controller?.abort()
   })
 
-  return { serviceStatuses, isLoaded }
+  return { serviceStatuses }
 }

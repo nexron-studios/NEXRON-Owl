@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { usePrevious } from '@vueuse/core'
 import SettingsProviderVisibility from '@/components/SettingsProviderVisibility.vue'
 import TouchSegmented from '@/components/TouchSegmented.vue'
 import TouchToggle from '@/components/TouchToggle.vue'
@@ -74,16 +75,12 @@ const intervals = computed(() =>
   })),
 )
 
-/** Distance between two nav items: h-14 plus gap-2, so the marker follows the root font size. */
-const NAV_STEP = '(3.5rem + 0.5rem)'
 const sectionIndex = computed(() => sections.value.findIndex((entry) => entry.id === section.value))
+const previousIndex = usePrevious(sectionIndex, 0)
 // The content enters from the side the marker travels to, so up and down read as one axis.
-const enterFrom = ref<'slide-in-from-bottom-2' | 'slide-in-from-top-2'>('slide-in-from-bottom-2')
-const selectSection = (id: Section) => {
-  const next = sections.value.findIndex((entry) => entry.id === id)
-  enterFrom.value = next >= sectionIndex.value ? 'slide-in-from-bottom-2' : 'slide-in-from-top-2'
-  section.value = id
-}
+const enterFrom = computed(() =>
+  sectionIndex.value >= previousIndex.value ? 'slide-in-from-bottom-2' : 'slide-in-from-top-2',
+)
 
 const LANGUAGES = [
   { value: 'de', label: 'DE' },
@@ -166,9 +163,10 @@ const facts = computed(() => {
     <!-- Vertikale Leiste statt Tab-Reihe: Auf 1024 × 600 bleibt so rechts
          voller Platz für die Bedienelemente, ohne dass gescrollt wird. -->
     <nav class="relative flex flex-col gap-2" :aria-label="t('settings.aria')">
+      <!-- One step is the marker's own height (100%) plus the nav's gap-2. -->
       <span
         class="absolute inset-x-0 top-0 h-14 rounded-[var(--radius-inner)] bg-glass-strong shadow-[inset_0_1px_0_var(--color-glass-shine)] transition-transform duration-[250ms] ease-out-quart"
-        :style="{ transform: `translateY(calc(${sectionIndex} * ${NAV_STEP}))` }"
+        :style="{ transform: `translateY(calc(${sectionIndex} * (100% + 0.5rem)))` }"
         aria-hidden="true"
       />
       <button
@@ -178,7 +176,7 @@ const facts = computed(() => {
         class="glass motion-press relative flex h-14 items-center gap-3 rounded-[var(--radius-inner)]! px-3.5 text-left touch-manipulation"
         :class="section === entry.id ? 'text-ink' : 'text-ink-muted'"
         :aria-current="section === entry.id ? 'true' : undefined"
-        @click="selectSection(entry.id)"
+        @click="section = entry.id"
       >
         <component :is="entry.icon" class="size-[18px] flex-none" aria-hidden="true" />
         <span class="flex min-w-0 flex-col gap-0.5">

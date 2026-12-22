@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import type { TooltipTriggerProps } from "reka-ui"
 import { TooltipTrigger } from "reka-ui"
-import { inject } from "vue"
-import { tooltipTouchKey } from "./touch"
+import { injectTooltipTouch } from "./touch"
 
 const props = defineProps<TooltipTriggerProps>()
 
-const touch = inject(tooltipTouchKey)
+const touch = injectTooltipTouch()
 let wasOpenAtPress = false
 // WebKit sends click as a plain MouseEvent, so the pointer type is taken from pointerdown.
 let isTouchPress = false
@@ -18,13 +17,13 @@ const isTouchOnInfo = (event: PointerEvent) =>
   !(event.currentTarget instanceof Element && event.currentTarget.closest("button, a"))
 
 const handlePointerDown = (event: PointerEvent) => {
-  isTouchPress = Boolean(touch) && isTouchOnInfo(event)
-  if (!touch || !isTouchPress) return
+  isTouchPress = isTouchOnInfo(event)
+  if (!isTouchPress) return
   wasOpenAtPress = touch.isOpen.value
 }
 
 const handleClick = () => {
-  if (!touch || !isTouchPress) return
+  if (!isTouchPress) return
   isTouchPress = false
   // Reka closes the tooltip on click; the toggle has to land after that.
   window.setTimeout(() => {

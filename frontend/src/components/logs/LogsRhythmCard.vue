@@ -6,10 +6,7 @@ import { formatCompact, formatDecimal, totalOf } from '@/utils/tokens'
 import type { LogSummary } from '@/api/types'
 import { BookOpen, Database, Divide, Gauge } from '@lucide/vue'
 
-/** Without a summary the card shows a skeleton of the grid and the facts. */
-const { summary } = defineProps<{ summary?: LogSummary }>()
-
-const FACT_COUNT = 3
+const { summary } = defineProps<{ summary: LogSummary }>()
 
 const { locale, t } = useI18n()
 
@@ -34,7 +31,6 @@ const WORKS = [
  * Vergleich zweier Zahlen, und genau der geht in einer Kachelreihe unter.
  */
 const facts = computed(() => {
-  if (!summary) return []
   const data = summary.insights
   const total = totalOf(summary.totals)
   const perSession = data.sessions ? data.messages / data.sessions : 0
@@ -59,7 +55,6 @@ const facts = computed(() => {
 })
 
 const comparison = computed(() => {
-  if (!summary) return null
   const total = totalOf(summary.totals)
   if (total <= 0) return null
 
@@ -70,15 +65,7 @@ const comparison = computed(() => {
 </script>
 
 <template>
-  <section v-if="!summary" class="glass flex min-h-0 flex-1 flex-col gap-2.5 px-4 pt-3.5 pb-3" aria-hidden="true">
-    <span class="skeleton h-3.5 w-1/2" />
-    <span class="skeleton h-[113px]" />
-    <div v-for="index in FACT_COUNT" :key="index" class="flex justify-between border-t border-glass-edge py-2">
-      <span class="skeleton h-3 w-2/5" />
-      <span class="skeleton h-3 w-12" />
-    </div>
-  </section>
-  <section v-else class="glass flex min-h-0 flex-1 animate-in flex-col gap-2.5 px-4 pt-3.5 pb-3 duration-150 fade-in">
+  <section class="glass flex min-h-0 flex-1 animate-in flex-col gap-2.5 px-4 pt-3.5 pb-3 duration-150 fade-in">
     <ActivityHeatmap :cells="summary.insights.activity" />
 
     <dl class="m-0 grid">

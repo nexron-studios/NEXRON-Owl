@@ -4,6 +4,7 @@ import { ChartColumn, LayoutGrid, RefreshCw, Settings, type LucideIcon } from '@
 import ServiceStatusBadge from '@/components/ServiceStatusBadge.vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useI18n } from '@/composables/useI18n'
+import { useSettings } from '@/composables/useSettings'
 import type { ServiceStatus } from '@/api/types'
 import nexronLogo from '@/assets/logos/nexron_logo.svg'
 import owlLogo from '@/assets/logos/owl.svg'
@@ -15,10 +16,8 @@ const { view } = defineProps<{
   loading: boolean
   demo: boolean
   /** Claude and Codex only show whether they have issues right now, no quota. */
-  serviceStatuses: ServiceStatus[]
-  isServiceStatusLoaded: boolean
-  /** How many placeholder pills stand in for the statuses while they load. */
-  serviceStatusSlots: number
+  /** Undefined while the first answer is still on its way. */
+  serviceStatuses?: ServiceStatus[]
   backendError?: string
 }>()
 
@@ -28,6 +27,12 @@ defineEmits<{ navigate: [ViewId]; refresh: [] }>()
 const TAB_STEP_PX = 46
 
 const { t } = useI18n()
+const { settings } = useSettings()
+
+/** One placeholder pill per shown provider while the statuses load. */
+const serviceStatusSlots = computed(
+  () => Object.values(settings.value.enabledProviders).filter(Boolean).length,
+)
 
 const tabs = computed<Array<{ id: ViewId; label: string; icon: LucideIcon }>>(() => [
   { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutGrid },
@@ -62,7 +67,7 @@ const activeIndex = computed(() => tabs.value.findIndex((tab) => tab.id === view
     </button>
 
     <template v-else>
-      <template v-if="!isServiceStatusLoaded">
+      <template v-if="!serviceStatuses">
         <span
           v-for="index in serviceStatusSlots"
           :key="index"

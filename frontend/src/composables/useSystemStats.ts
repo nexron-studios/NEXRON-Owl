@@ -1,6 +1,6 @@
-import { computed, onActivated, onDeactivated, onScopeDispose, ref, shallowRef } from 'vue'
-import { useIntervalFn } from '@vueuse/core'
+import { computed, onScopeDispose, ref, shallowRef } from 'vue'
 import { api } from '@/api/client'
+import { usePollWhileShown } from '@/composables/usePollWhileShown'
 import type { SystemStats } from '@/api/types'
 
 /** Fast enough that a load spike shows while it happens, slow enough for psutil. */
@@ -45,13 +45,7 @@ export const useSystemStats = () => {
     }
   }
 
-  const { pause, resume, isActive } = useIntervalFn(load, POLL_INTERVAL_MS, { immediateCallback: true })
-  // The dashboard stays alive behind other views: no polling while it is hidden,
-  // a fresh value the moment it is shown again.
-  onDeactivated(pause)
-  onActivated(() => {
-    if (!isActive.value) resume()
-  })
+  usePollWhileShown(load, POLL_INTERVAL_MS)
   onScopeDispose(() => controller?.abort())
 
   return { stats, state }
