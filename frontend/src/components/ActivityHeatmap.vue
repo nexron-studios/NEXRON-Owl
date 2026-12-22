@@ -1,19 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from '@/composables/useI18n'
-import { formatCompact } from '@/utils/tokens'
 import type { ActivityCell } from '@/api/types'
 import { CalendarRange } from '@lucide/vue'
 
 const { cells } = defineProps<{ cells: ActivityCell[] }>()
 
-const { language, locale, t } = useI18n()
+const { locale, t } = useI18n()
 
-const weekdays = computed(() =>
-  language.value === 'en'
-    ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-    : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
-)
+/** 1 January 2024 was a Monday, so day `n` of it is weekday `n` here (Monday first). */
+const dayAt = (weekday: number, hour = 0) => new Date(2024, 0, 1 + weekday, hour)
+
+const weekdays = computed(() => {
+  const format = new Intl.DateTimeFormat(locale.value, { weekday: 'short' })
+  return Array.from({ length: 7 }, (_, weekday) => format.format(dayAt(weekday)))
+})
+
+const hourTicks = computed(() => {
+  const format = new Intl.DateTimeFormat(locale.value, { hour: 'numeric' })
+  return HOUR_TICKS.map((hour) => ({ hour, label: format.format(dayAt(0, hour)) }))
+})
 /** Nur jede zweite Zeile wird beschriftet – sieben Kürzel wären eine Wand. */
 const LABELLED = [0, 2, 4, 6]
 const HOUR_TICKS = [0, 6, 12, 18]
@@ -60,21 +66,8 @@ const rows = computed(() =>
     weekday,
     labelled: LABELLED.includes(weekday),
     cells: Array.from({ length: 24 }, (_, hour) => {
-      const cell = byKey.value.get(weekday * 24 + hour)
-      const tokens = cell?.tokens ?? 0
-      return {
-        hour,
-        tokens,
-        tone: colorOf(tokens),
-        title: cell
-          ? t('heat.cell', {
-              day: label,
-              hour,
-              messages: cell.messages,
-              tokens: formatCompact(locale.value, tokens),
-            })
-          : t('heat.emptyCell', { day: label, hour }),
-      }
+      const tokens = byKey.value.get(weekday * 24 + hour)?.tokens ?? 0
+      return { hour, tone: colorOf(tokens) }
     }),
   })),
 )
@@ -125,7 +118,6 @@ const summary = computed(() =>
           :key="cell.hour"
           class="aspect-square min-h-2 rounded-[2px]"
           :class="cell.tone"
-          :title="cell.title"
         />
       </template>
     </div>
@@ -137,12 +129,12 @@ const summary = computed(() =>
       <!-- Die Ticks sitzen auf derselben Spur wie die Zellen, sonst zeigt
            „12“ nicht auf die zwölfte Stunde. -->
       <span
-        v-for="(hour, index) in HOUR_TICKS"
-        :key="hour"
+        v-for="(tick, index) in hourTicks"
+        :key="tick.hour"
         class="tabular-nums"
         :style="{ gridColumn: `${2 + index * 6} / span 6` }"
       >
-        {{ language === 'en' ? `${hour}:00` : `${hour} Uhr` }}
+        {{ tick.label }}
       </span>
     </div>
   </figure>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, ref, watch } from 'vue'
 import LogsProjectList from '@/components/logs/LogsProjectList.vue'
 import LogsRhythmCard from '@/components/logs/LogsRhythmCard.vue'
 import LogsStatTiles from '@/components/logs/LogsStatTiles.vue'
@@ -40,7 +40,8 @@ const reload = () => void load(settings.value.logDays, groupBy.value as LogGroup
 
 watch([groupBy, () => settings.value.logDays], reload)
 
-onMounted(reload)
+// Kept alive between views: every return refreshes in the background, the old numbers stay dimmed meanwhile.
+onActivated(reload)
 </script>
 
 <template>
@@ -59,7 +60,7 @@ onMounted(reload)
       :class="showsErrorOnly ? 'grid-cols-1' : 'grid-cols-[minmax(19rem,23rem)_1fr]'"
     >
       <LogsRhythmCard v-if="!showsErrorOnly" :summary :class="dimmed" />
-      <LogsProjectList :summary :error :class="dimmed" />
+      <LogsProjectList :summary :error :class="dimmed" @retry="reload" />
     </div>
   </main>
 </template>

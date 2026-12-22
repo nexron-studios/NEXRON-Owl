@@ -117,7 +117,7 @@ const empty = computed(() => {
             alt=""
             width="104"
             height="104"
-            class="size-full animate-[cover-swap_300ms_var(--ease-out-quart)] object-cover"
+            class="size-full animate-[cover-swap_220ms_var(--ease-out-quart)] object-cover"
           />
         </div>
         <div class="min-w-0">
@@ -137,8 +137,12 @@ const empty = computed(() => {
 
       <div v-if="progress" class="grid gap-1.5">
         <div aria-hidden="true" class="relative h-[5px] overflow-hidden rounded-full bg-white/16">
+          <!-- Linear over the full 1 s tick: the fill stands for elapsed time, the one
+               place motion.md allows linear. Keyed by track so a new song starts
+               from zero instead of sliding back. -->
           <div
-            class="absolute inset-0 origin-left rounded-[inherit] bg-ink transition-transform duration-[400ms] ease-linear"
+            :key="`${session.title}-${session.artist}`"
+            class="absolute inset-0 origin-left rounded-[inherit] bg-ink transition-transform duration-1000 ease-linear"
             :style="{ transform: `scaleX(${progress.ratio})` }"
           />
         </div>
@@ -149,11 +153,11 @@ const empty = computed(() => {
       </div>
 
       <div
-        class="flex items-center justify-center gap-6 *:grid *:touch-manipulation *:place-items-center *:rounded-full *:transition-transform *:duration-[120ms] *:ease-out *:active:scale-[0.97]"
+        class="flex items-center justify-center gap-6 *:grid *:touch-manipulation *:place-items-center *:rounded-full"
       >
         <button
           type="button"
-          class="relative size-11 text-ink-muted after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-current after:opacity-0 disabled:opacity-40 aria-pressed:text-ice aria-pressed:after:opacity-100"
+          class="motion-press relative size-11 text-ink-muted after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-current after:opacity-0 disabled:opacity-40 aria-pressed:text-ice aria-pressed:after:opacity-100"
           :aria-label="t('player.shuffle')"
           :aria-pressed="session.shuffle ?? false"
           :aria-busy="pendingAction === 'toggle_shuffle'"
@@ -164,7 +168,7 @@ const empty = computed(() => {
         </button>
         <button
           type="button"
-          class="size-12 text-ink"
+          class="motion-press size-12 text-ink"
           :aria-label="t('player.previous')"
           :aria-busy="pendingAction === 'previous'"
           @click="emit('control', 'previous')"
@@ -173,7 +177,7 @@ const empty = computed(() => {
         </button>
         <button
           type="button"
-          class="size-[60px] bg-ink text-shell-950 shadow-[0_6px_20px_rgb(0_0_0/0.35)]"
+          class="motion-press size-[60px] bg-ink text-shell-950 shadow-[0_6px_20px_rgb(0_0_0/0.35)]"
           :aria-label="session.status === 'playing' ? t('player.pause') : t('player.play')"
           :aria-busy="pendingAction === 'play_pause'"
           @click="emit('control', 'play_pause')"
@@ -183,7 +187,7 @@ const empty = computed(() => {
         </button>
         <button
           type="button"
-          class="size-12 text-ink"
+          class="motion-press size-12 text-ink"
           :aria-label="t('player.next')"
           :aria-busy="pendingAction === 'next'"
           @click="emit('control', 'next')"

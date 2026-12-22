@@ -5,19 +5,21 @@ import { brandOf } from '@/theme/brands'
 import { modelLabel } from '@/theme/models'
 import { formatCompact, totalOf } from '@/utils/tokens'
 import type { LogSummary } from '@/api/types'
-import { ChartBar, FileSearch, Inbox, TriangleAlert } from '@lucide/vue'
+import { ChartBar, FileSearch, Inbox, RotateCcw, TriangleAlert } from '@lucide/vue'
 
 const { summary } = defineProps<{
   summary?: LogSummary
   error?: string
 }>()
 
+defineEmits<{ retry: [] }>()
+
 const { language, locale, t } = useI18n()
 
 /** Rows the skeleton shows while the first summary loads, about one card full. */
 const SKELETON_ROWS = 4
 
-/** Balkenlänge relativ zur größten Gruppe – ein Vergleich, keine Skala. */
+/** Bar length relative to the largest group: a comparison, not a scale. */
 const maxTotal = computed(() =>
   Math.max(1, ...(summary?.buckets ?? []).map((bucket) => totalOf(bucket.totals))),
 )
@@ -44,65 +46,83 @@ const maxTotal = computed(() =>
       </p>
     </header>
 
-    <p v-if="error" class="flex items-center justify-center gap-2.5 py-6 text-[13px] font-[500] text-crit">
-      <span class="grid size-8 shrink-0 place-items-center rounded-[10px] bg-crit/14">
-        <TriangleAlert class="size-4" aria-hidden="true" />
-      </span>
-      {{ error }}
-    </p>
-    <p v-else-if="!summary" class="sr-only" role="status">{{ t('logs.loading') }}</p>
-    <ul v-if="!error && !summary" class="grid content-start gap-3" aria-hidden="true">
-      <li v-for="index in SKELETON_ROWS" :key="index" class="flex flex-col gap-1.5">
-        <div class="flex justify-between">
-          <span class="skeleton h-3.5 w-1/3" />
-          <span class="skeleton h-3.5 w-14" />
-        </div>
-        <span class="skeleton h-2 rounded-full" />
-        <span class="skeleton h-2.5 w-1/2" />
-      </li>
-    </ul>
-    <p
-      v-else-if="summary && !summary.buckets.length"
-      class="flex items-center justify-center gap-2.5 py-6 text-[13px] font-[500] text-ink-muted"
+    <div
+      v-if="error"
+      class="motion-shake flex flex-1 flex-col items-center justify-center gap-2 pb-6 text-center"
+      role="alert"
     >
-      <span class="grid size-8 shrink-0 place-items-center rounded-[10px] bg-glass-strong">
-        <Inbox class="size-4" aria-hidden="true" />
+      <span class="grid size-11 place-items-center rounded-[14px] bg-crit/14 text-crit">
+        <TriangleAlert class="size-5" aria-hidden="true" />
       </span>
-      {{ t('logs.empty') }}
-    </p>
+      <p class="mt-1 text-[14px] font-[600] text-ink">{{ t('logs.errorTitle') }}</p>
+      <p class="max-w-80 text-[12px] font-[500] text-ink-muted">{{ error }}</p>
+      <button
+        type="button"
+        class="motion-press mt-2 flex min-h-11 items-center gap-2 rounded-full bg-glass-strong px-4 text-[13px] font-[600] text-ink touch-manipulation"
+        @click="$emit('retry')"
+      >
+        <RotateCcw class="size-4" aria-hidden="true" />
+        {{ t('logs.retry') }}
+      </button>
+    </div>
+    <template v-else-if="!summary">
+      <p class="sr-only" role="status">{{ t('logs.loading') }}</p>
+      <ul class="grid content-start gap-3" aria-hidden="true">
+        <li v-for="index in SKELETON_ROWS" :key="index" class="flex flex-col gap-1.5">
+          <div class="flex justify-between">
+            <span class="skeleton h-3.5 w-1/3" />
+            <span class="skeleton h-3.5 w-14" />
+          </div>
+          <span class="skeleton h-2 rounded-full" />
+          <span class="skeleton h-2.5 w-1/2" />
+        </li>
+      </ul>
+    </template>
+    <div
+      v-else-if="!summary.buckets.length"
+      class="motion-fade-in flex flex-1 flex-col items-center justify-center gap-2 pb-6 text-center"
+    >
+      <span class="grid size-11 place-items-center rounded-[14px] bg-glass-strong text-ink-muted">
+        <Inbox class="size-5" aria-hidden="true" />
+      </span>
+      <p class="mt-1 text-[14px] font-[600] text-ink">{{ t('logs.emptyTitle') }}</p>
+      <p class="text-[12px] font-[500] text-ink-muted">{{ t('logs.empty') }}</p>
+    </div>
 
-    <!-- Alle Gruppen, nicht nur die ersten paar: auf einem grossen Schirm ist
-         der Platz da, und der Rest ist erscrollbar. Die letzte sichtbare Zeile
-         blendet aus, statt hart abgeschnitten zu werden. -->
+    <!-- Every group, not just the first few: the rest scrolls, and the last
+         visible row fades out instead of being cut off hard. -->
     <ul
-      v-else-if="summary"
-      class="-mr-2 grid min-h-0 flex-1 animate-in content-start gap-3 overflow-y-auto duration-150 fade-in overscroll-contain pr-2 pb-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.4rem),transparent)]"
+      v-else
+      class="-mr-2 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain pr-2 pb-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.4rem),transparent)]"
     >
-      <li v-for="bucket in summary.buckets" :key="`${bucket.provider}-${bucket.key}`">
+      <li
+        v-for="(bucket, index) in summary.buckets"
+        :key="`${bucket.provider}-${bucket.key}`"
+        class="motion-stagger"
+        :style="{ '--stagger-index': index }"
+      >
         <div class="flex items-baseline justify-between gap-3">
-          <span
-            class="flex min-w-0 items-center gap-2 truncate text-[13px] font-[600] text-ink"
-            :title="bucket.label"
-          >
+          <span class="flex min-w-0 items-center gap-2 text-[13px] font-[600] text-ink">
             <span
               class="size-2 shrink-0 rounded-[2px]"
               :style="{ background: brandOf(bucket.provider).series }"
             />
-            {{
+            <span class="min-w-0 truncate">{{
               summary.group_by === 'model'
                 ? modelLabel(bucket.label, language).toLocaleUpperCase()
                 : bucket.label.toLocaleUpperCase()
-            }}
+            }}</span>
           </span>
           <span class="text-[13px] font-[600] text-ink tabular-nums">{{
             formatCompact(locale, totalOf(bucket.totals))
           }}</span>
         </div>
         <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-glass-strong">
+          <!-- Full width, slid in from the left: transform only, no layout per frame. -->
           <div
-            class="h-full rounded-full transition-[width] duration-300 ease-out-quart"
+            class="h-full rounded-full transition-transform duration-300 ease-out-quart"
             :style="{
-              width: `${(totalOf(bucket.totals) / maxTotal) * 100}%`,
+              transform: `translateX(${(totalOf(bucket.totals) / maxTotal) * 100 - 100}%)`,
               background: brandOf(bucket.provider).series,
             }"
           />

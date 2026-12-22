@@ -16,6 +16,9 @@ const { view } = defineProps<{
   demo: boolean
   /** Claude and Codex only show whether they have issues right now, no quota. */
   serviceStatuses: ServiceStatus[]
+  isServiceStatusLoaded: boolean
+  /** How many placeholder pills stand in for the statuses while they load. */
+  serviceStatusSlots: number
   backendError?: string
 }>()
 
@@ -50,7 +53,7 @@ const activeIndex = computed(() => tabs.value.findIndex((tab) => tab.id === view
     <button
       v-if="backendError"
       type="button"
-      class="glass flex h-8 min-w-0 items-center gap-2 rounded-full! border-crit/40! bg-crit/14! px-[13px] text-[12px] font-[500] text-ink-muted transition-transform duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
+      class="glass motion-press motion-shake relative flex h-8 min-w-0 items-center gap-2 rounded-full! border-crit/40! bg-crit/14! px-[13px] text-[12px] font-[500] text-ink-muted touch-manipulation after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']"
       @click="$emit('refresh')"
     >
       <span class="size-[7px] flex-none rounded-full bg-crit shadow-[0_0_8px_var(--color-crit)]" aria-hidden="true" />
@@ -59,7 +62,17 @@ const activeIndex = computed(() => tabs.value.findIndex((tab) => tab.id === view
     </button>
 
     <template v-else>
-      <ServiceStatusBadge v-for="status in serviceStatuses" :key="status.provider" :status />
+      <template v-if="!isServiceStatusLoaded">
+        <span
+          v-for="index in serviceStatusSlots"
+          :key="index"
+          class="skeleton h-8 w-[104px] rounded-full!"
+          aria-hidden="true"
+        />
+      </template>
+      <template v-else>
+        <ServiceStatusBadge v-for="status in serviceStatuses" :key="status.provider" :status />
+      </template>
       <span
         v-if="demo"
         class="glass flex h-8 items-center rounded-full! border-warn/35! px-[13px] text-[12px] font-[600] text-warn"
@@ -79,7 +92,7 @@ const activeIndex = computed(() => tabs.value.findIndex((tab) => tab.id === view
         <TooltipTrigger as-child>
           <button
             type="button"
-            class="relative grid h-8 w-11 place-items-center rounded-full transition-[color,transform] duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
+            class="motion-press relative grid h-8 w-11 place-items-center rounded-full touch-manipulation after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']"
             :class="view === tab.id ? 'text-ink' : 'text-ink-muted'"
             :aria-label="tab.label"
             :aria-current="view === tab.id ? 'page' : undefined"
@@ -94,7 +107,7 @@ const activeIndex = computed(() => tabs.value.findIndex((tab) => tab.id === view
         <TooltipTrigger as-child>
           <button
             type="button"
-            class="grid h-8 w-11 place-items-center rounded-full text-ink-muted transition-transform duration-[120ms] ease-out touch-manipulation active:scale-[0.97] disabled:opacity-50"
+            class="motion-press relative grid h-8 w-11 place-items-center rounded-full text-ink-muted touch-manipulation disabled:opacity-50 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']"
             :disabled="loading"
             :aria-label="t('nav.refresh')"
             :aria-busy="loading"

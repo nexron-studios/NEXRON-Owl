@@ -41,7 +41,7 @@ const activeIndex = computed(() => options.findIndex((option) => option.value ==
         type="button"
         role="radio"
         :aria-checked="model === option.value"
-        class="relative min-h-12 flex-1 rounded-[14px] text-[13px] font-[600] transition-[color,transform] duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
+        class="motion-press relative min-h-12 flex-1 rounded-[14px] text-[13px] font-[600] touch-manipulation"
         :class="model === option.value ? 'text-ink' : 'text-ink-muted'"
         @click="model = option.value"
       >

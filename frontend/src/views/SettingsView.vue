@@ -17,6 +17,7 @@ import {
   MonitorCog,
   Package,
   RotateCcw,
+  SearchX,
   ServerCog,
   ShieldCheck,
   TriangleAlert,
@@ -32,7 +33,7 @@ const props = defineProps<{
 const emit = defineEmits<{ changed: [] }>()
 
 const { settings, resetSettings } = useSettings()
-const { language, locale, t } = useI18n()
+const { locale, t } = useI18n()
 
 type Section = 'anzeige' | 'daten' | 'dienst'
 const section = ref<Section>('anzeige')
@@ -60,12 +61,29 @@ const sections = computed<
   },
 ])
 
-const INTERVALS = [
-  { value: 30, label: '30 s' },
-  { value: 60, label: '1 min' },
-  { value: 300, label: '5 min' },
-  { value: 900, label: '15 min' },
-]
+const INTERVAL_SECONDS = [30, 60, 300, 900]
+const SECONDS_PER_MINUTE = 60
+
+const intervals = computed(() =>
+  INTERVAL_SECONDS.map((value) => ({
+    value,
+    label:
+      value < SECONDS_PER_MINUTE
+        ? t('settings.intervalSeconds', { count: value })
+        : t('settings.intervalMinutes', { count: value / SECONDS_PER_MINUTE }),
+  })),
+)
+
+/** Distance between two nav items: h-14 plus gap-2, the step the marker slides per item. */
+const NAV_STEP_PX = 64
+const sectionIndex = computed(() => sections.value.findIndex((entry) => entry.id === section.value))
+// The content enters from the side the marker travels to, so up and down read as one axis.
+const enterFrom = ref<'slide-in-from-bottom-2' | 'slide-in-from-top-2'>('slide-in-from-bottom-2')
+const selectSection = (id: Section) => {
+  const next = sections.value.findIndex((entry) => entry.id === id)
+  enterFrom.value = next >= sectionIndex.value ? 'slide-in-from-bottom-2' : 'slide-in-from-top-2'
+  section.value = id
+}
 
 const LANGUAGES = [
   { value: 'de', label: 'DE' },
@@ -85,15 +103,19 @@ const windowSizeHint = computed(() =>
     : t('settings.windowSizeBrowserHint'),
 )
 
-const sourceLabel = (key: string) => {
-  const labels: Record<string, string> = {
-    claude_credentials: 'Claude · Credentials',
-    claude_logs: `Claude · ${language.value === 'en' ? 'session logs' : 'Sitzungslogs'}`,
-    codex_credentials: 'Codex · auth.json',
-    codex_logs: 'Codex · Rollout-Logs',
-  }
-  return labels[key] ?? key
-}
+const SOURCE_KEYS = {
+  claude_credentials: 'settings.source.claude_credentials',
+  claude_logs: 'settings.source.claude_logs',
+  codex_credentials: 'settings.source.codex_credentials',
+  codex_logs: 'settings.source.codex_logs',
+} as const
+
+const isKnownSource = (key: string): key is keyof typeof SOURCE_KEYS => key in SOURCE_KEYS
+
+// A source the backend adds later shows its raw key until it gets a label here.
+const sourceLabel = (key: string) => (isKnownSource(key) ? t(SOURCE_KEYS[key]) : key)
+
+const sources = computed(() => Object.entries(props.health?.sources ?? {}))
 
 const resetPending = ref(false)
 
@@ -143,15 +165,20 @@ const facts = computed(() => {
   <main class="grid min-h-0 flex-1 grid-cols-[13.5rem_minmax(0,1fr)] gap-3">
     <!-- Vertikale Leiste statt Tab-Reihe: Auf 1024 × 600 bleibt so rechts
          voller Platz für die Bedienelemente, ohne dass gescrollt wird. -->
-    <nav class="flex flex-col gap-2" :aria-label="t('settings.aria')">
+    <nav class="relative flex flex-col gap-2" :aria-label="t('settings.aria')">
+      <span
+        class="absolute inset-x-0 top-0 h-14 rounded-[var(--radius-inner)] bg-glass-strong shadow-[inset_0_1px_0_var(--color-glass-shine)] transition-transform duration-[250ms] ease-out-quart"
+        :style="{ transform: `translateY(${sectionIndex * NAV_STEP_PX}px)` }"
+        aria-hidden="true"
+      />
       <button
         v-for="entry in sections"
         :key="entry.id"
         type="button"
-        class="glass flex min-h-14 items-center gap-3 rounded-[var(--radius-inner)]! px-3.5 py-2.5 text-left transition-[background-color,color,transform] duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
-        :class="section === entry.id ? 'bg-glass-strong! text-ink' : 'text-ink-muted'"
+        class="glass motion-press relative flex h-14 items-center gap-3 rounded-[var(--radius-inner)]! px-3.5 text-left touch-manipulation"
+        :class="section === entry.id ? 'text-ink' : 'text-ink-muted'"
         :aria-current="section === entry.id ? 'true' : undefined"
-        @click="section = entry.id"
+        @click="selectSection(entry.id)"
       >
         <component :is="entry.icon" class="size-[18px] flex-none" aria-hidden="true" />
         <span class="flex min-w-0 flex-col gap-0.5">
@@ -162,7 +189,7 @@ const facts = computed(() => {
 
       <button
         type="button"
-        class="glass mt-auto flex min-h-14 items-center gap-3 rounded-[var(--radius-inner)]! border-crit/30! px-3.5 py-2.5 text-left transition-[background-color,color,transform] duration-[120ms] ease-out touch-manipulation active:scale-[0.97]"
+        class="glass motion-press mt-auto flex min-h-14 items-center gap-3 rounded-[var(--radius-inner)]! border-crit/30! px-3.5 py-2.5 text-left touch-manipulation"
         :class="resetPending ? 'bg-crit/16! text-crit' : 'text-ink-muted'"
         @click="handleReset"
         @blur="resetPending = false"
@@ -177,7 +204,8 @@ const facts = computed(() => {
 
     <section
       :key="section"
-      class="glass grid animate-in content-start gap-x-4 gap-y-3 overflow-y-auto px-4 py-4 duration-150 fade-in grid-cols-2"
+      class="glass grid animate-in grid-cols-2 content-start gap-x-4 gap-y-3 overflow-y-auto px-4 py-4 duration-200 ease-out fade-in"
+      :class="enterFrom"
     >
       <template v-if="section === 'anzeige'">
         <div class="flex min-w-0 flex-col gap-2.5">
@@ -222,22 +250,47 @@ const facts = computed(() => {
             :label="t('settings.auto')"
             :hint="t('settings.autoHint')"
           />
+          <!-- Off means the interval does nothing, so it cannot be picked then. -->
           <TouchSegmented
             v-model="settings.refreshIntervalSeconds"
             :label="t('settings.interval')"
-            :options="INTERVALS"
+            :options="intervals"
+            class="transition-opacity duration-150"
+            :class="{ 'pointer-events-none opacity-45': !settings.autoRefresh }"
+            :aria-disabled="!settings.autoRefresh"
+            :inert="!settings.autoRefresh"
           />
+          <p
+            v-if="!settings.autoRefresh"
+            class="flex gap-2 text-[12px] leading-[1.4] font-[500] text-ink-muted"
+          >
+            <Info class="mt-0.5 size-3.5 flex-none" aria-hidden="true" />
+            <span>{{ t('settings.intervalOff') }}</span>
+          </p>
         </div>
       </template>
 
       <template v-else>
         <div class="flex min-w-0 flex-col gap-2.5">
           <p class="text-[11px] font-[600] tracking-[0.02em] text-ink-muted uppercase">{{ t('settings.sources') }}</p>
-          <ul class="grid gap-2">
+          <div
+            v-if="!sources.length"
+            class="flex items-start gap-3 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-3.5 py-3"
+          >
+            <span class="grid size-8 flex-none place-items-center rounded-[10px] bg-glass-strong">
+              <SearchX class="size-4 text-ink-muted" aria-hidden="true" />
+            </span>
+            <span class="flex min-w-0 flex-col gap-0.5">
+              <span class="text-[13px] font-[600] text-ink">{{ t('settings.sourcesEmpty.title') }}</span>
+              <span class="text-[12px] font-[500] text-ink-muted">{{ t('settings.sourcesEmpty.text') }}</span>
+            </span>
+          </div>
+          <ul v-else class="grid gap-2">
             <li
-              v-for="(available, key) in health?.sources ?? {}"
+              v-for="([key, available], index) in sources"
               :key="key"
-              class="flex items-center gap-2.5 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-3.5 py-2.5 text-[13px] font-[600] text-ink"
+              class="motion-stagger flex items-center gap-2.5 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-3.5 py-2.5 text-[13px] font-[600] text-ink"
+              :style="{ '--stagger-index': index }"
             >
               <span
                 class="grid size-[18px] flex-none place-items-center rounded-full"

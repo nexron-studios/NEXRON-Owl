@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Zap } from '@lucide/vue'
+import { useDocumentVisibility } from '@vueuse/core'
 import DashboardRing from '@/components/dashboard/DashboardRing.vue'
 import { useI18n } from '@/composables/useI18n'
 import { isLow } from '@/utils/batteries'
@@ -14,11 +15,12 @@ const { percent, isCharging = false, label } = defineProps<{
 }>()
 
 const { t } = useI18n()
+const visibility = useDocumentVisibility()
 
 const hasLevel = computed(() => percent !== undefined)
 const isLowLevel = computed(() => percent !== undefined && isLow(percent))
 const ariaLabel = computed(() => {
-  if (percent === undefined) return `${label} –`
+  if (percent === undefined) return t('batteries.unknown', { label })
   return `${label} ${percent} %${isCharging ? `, ${t('batteries.charging')}` : ''}`
 })
 </script>
@@ -37,6 +39,7 @@ const ariaLabel = computed(() => {
     >
       <span
         class="size-[46px] bg-[length:9700%_100%] bg-no-repeat [animation:device-turn_30s_steps(96)_infinite]"
+        :class="{ '[animation-play-state:paused]': visibility === 'hidden' }"
         :style="{ backgroundImage: `url(${sprite})` }"
       />
     </DashboardRing>

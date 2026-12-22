@@ -11,43 +11,23 @@ const { summary } = defineProps<{ summary?: LogSummary }>()
 
 const FACT_COUNT = 3
 
-const { language, locale, t } = useI18n()
+const { locale, t } = useI18n()
 
 /**
- * Der Spaßvergleich am Fuß: Millionen Token sagen niemandem etwas, „zweimal
- * die Britannica“ schon. Die Werte sind grobe Schätzungen und als solche
- * ausgewiesen – es geht um die Größenordnung, nicht um die Nachkommastelle.
+ * The fun comparison at the foot: millions of tokens mean nothing to anyone,
+ * "twice the Britannica" does. Rough estimates, it is about the order of
+ * magnitude, not the decimal.
  */
-interface Work {
-  tokens: number
-  name: string
-}
-
-const works = computed<Work[]>(() => [
-  { tokens: 25_000, name: language.value === 'en' ? 'The Little Prince' : 'Der kleine Prinz' },
-  { tokens: 45_000, name: 'Faust I' },
-  {
-    tokens: 120_000,
-    name:
-      language.value === 'en'
-        ? "Harry Potter and the Philosopher's Stone"
-        : 'Harry Potter und der Stein der Weisen',
-  },
-  { tokens: 290_000, name: 'Moby-Dick' },
-  {
-    tokens: 750_000,
-    name: language.value === 'en' ? 'The Lord of the Rings' : 'Der Herr der Ringe',
-  },
-  { tokens: 1_000_000, name: language.value === 'en' ? 'the Bible' : 'die Bibel' },
-  {
-    tokens: 1_500_000,
-    name: language.value === 'en' ? 'the Harry Potter series' : 'die Harry-Potter-Reihe',
-  },
-  {
-    tokens: 60_000_000,
-    name: language.value === 'en' ? 'Encyclopædia Britannica' : 'die Encyclopædia Britannica',
-  },
-])
+const WORKS = [
+  { tokens: 25_000, key: 'logs.work.littlePrince' },
+  { tokens: 45_000, key: 'logs.work.faust' },
+  { tokens: 120_000, key: 'logs.work.philosophersStone' },
+  { tokens: 290_000, key: 'logs.work.mobyDick' },
+  { tokens: 750_000, key: 'logs.work.lordOfTheRings' },
+  { tokens: 1_000_000, key: 'logs.work.bible' },
+  { tokens: 1_500_000, key: 'logs.work.harryPotterSeries' },
+  { tokens: 60_000_000, key: 'logs.work.britannica' },
+] as const
 
 /**
  * Drei abgeleitete Werte, die in keiner Kachel stehen: Sie brauchen den
@@ -83,10 +63,9 @@ const comparison = computed(() => {
   const total = totalOf(summary.totals)
   if (total <= 0) return null
 
-  const work = [...works.value].reverse().find((entry) => total >= entry.tokens) ?? works.value[0]
-  if (!work) return null
+  const work = [...WORKS].reverse().find((entry) => total >= entry.tokens) ?? WORKS[0]
   const factor = total / work.tokens
-  return t('logs.comparison', { factor: formatDecimal(locale.value, factor), work: work.name })
+  return t('logs.comparison', { factor: formatDecimal(locale.value, factor), work: t(work.key) })
 })
 </script>
 
@@ -119,7 +98,6 @@ const comparison = computed(() => {
     <p
       v-if="comparison"
       class="mt-auto flex items-center gap-1.5 text-[11px] leading-[1.4] font-[500] text-ink-subtle"
-      :title="t('logs.comparisonTitle')"
     >
       <BookOpen class="size-3.5 flex-none" aria-hidden="true" />
       <span>{{ comparison }}</span>

@@ -45,7 +45,7 @@ const subOf = (details: string[], isHot: boolean, kind: string): string => {
         <span class="skeleton h-[18px] w-[60px]" />
         <span class="skeleton h-3 w-[70px]" />
       </div>
-      <div v-else class="min-w-0">
+      <div v-else class="min-w-0 animate-in duration-150 ease-out fade-in">
         <p class="text-[20px] leading-[1.1] font-[600] tracking-[-0.03em] text-ink tabular-nums">
           <template v-if="!isUnavailable && gauges[index]?.value">
             {{ gauges[index]?.value

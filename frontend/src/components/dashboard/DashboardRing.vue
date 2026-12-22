@@ -19,6 +19,7 @@ defineProps<{
   <div class="relative">
     <svg viewBox="0 0 70 70" class="size-full -rotate-90" aria-hidden="true">
       <circle cx="35" cy="35" :r="RING_RADIUS" fill="none" stroke-width="5" class="stroke-white/10" />
+      <!-- stroke-dasharray only repaints, no layout: a deliberate exception to transform/opacity. -->
       <circle
         v-if="fill"
         cx="35"

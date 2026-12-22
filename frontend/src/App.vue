@@ -24,7 +24,7 @@ const { settings } = useSettings()
 const { usage, health, providers, accountTones, isDemo, loading, backendError, backendHint, load, apply } =
   useUsage()
 // Header and dashboard show the same state, one request for both.
-const { serviceStatuses } = useServiceStatus()
+const { serviceStatuses, isLoaded: isServiceStatusLoaded } = useServiceStatus()
 const media = useMedia()
 const { ambient } = useCoverAmbient()
 
@@ -53,6 +53,11 @@ const claudeProviders = computed(() => providers.value.filter((provider) => prov
 const CLAUDE_PLACEHOLDER_SLOTS = 2
 const claudeSlots = computed(() =>
   settings.value.enabledProviders.claude ? CLAUDE_PLACEHOLDER_SLOTS : 0,
+)
+
+/** One placeholder pill per visible provider while the first status request runs. */
+const serviceStatusSlots = computed(
+  () => Object.values(settings.value.enabledProviders).filter(Boolean).length,
 )
 
 const shellStyle = computed(() => ({
@@ -115,11 +120,16 @@ watch(
         :loading="loading"
         :demo="isDemo"
         :service-statuses="serviceStatuses"
+        :is-service-status-loaded="isServiceStatusLoaded"
+        :service-status-slots="serviceStatusSlots"
         :backend-error="backendError"
         @navigate="navigate"
         @refresh="refreshNow"
       />
 
+      <!-- Dashboard and usage keep their data while another view is open, so coming
+           back shows the last numbers at once instead of skeletons and a refetch. -->
+      <KeepAlive :include="['DashboardView', 'LogsView']">
       <DashboardView
         v-if="view === 'dashboard'"
         :providers="claudeProviders"
@@ -131,6 +141,7 @@ watch(
       />
       <LogsView v-else-if="view === 'logs'" />
       <SettingsView v-else :health="health" :providers="usage?.providers ?? []" @changed="load" />
+      </KeepAlive>
       </div>
     </div>
   </TooltipProvider>

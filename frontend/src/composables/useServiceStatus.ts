@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { api } from '@/api/client'
 import type { ServiceStatus } from '@/api/types'
@@ -18,6 +18,8 @@ export const useServiceStatus = () => {
   const { settings } = useSettings()
 
   const allStatuses = shallowRef<ServiceStatus[]>([])
+  // True once the first answer (or failure) is in, so the header can stop showing placeholders.
+  const isLoaded = ref(false)
   let controller: AbortController | undefined
 
   // Ein ausgeblendeter Anbieter soll auch mit seiner Störung nicht auftauchen.
@@ -28,6 +30,7 @@ export const useServiceStatus = () => {
   const load = async () => {
     if (!settings.value.showServiceStatus) {
       allStatuses.value = []
+      isLoaded.value = true
       return
     }
 
@@ -44,6 +47,7 @@ export const useServiceStatus = () => {
       // Das Backend fehlt ganz – dafür zeigt das Dashboard schon ein Banner.
       console.warn('service_status.load_failed', { error })
     }
+    isLoaded.value = true
   }
 
   const { pause, resume } = useIntervalFn(load, POLL_INTERVAL_MS, { immediate: false })
@@ -63,5 +67,5 @@ export const useServiceStatus = () => {
     controller?.abort()
   })
 
-  return { serviceStatuses }
+  return { serviceStatuses, isLoaded }
 }

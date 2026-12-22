@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useMediaQuery, useNow } from '@vueuse/core'
 import { useSettings } from '@/composables/useSettings'
 import {
@@ -238,6 +238,22 @@ watch([forced, fixedClip], ([value]) => advance(value))
 
 onMounted(() => {
   if (!reduceMotion.value) advance(forced.value)
+})
+
+// The dashboard is kept alive while another view is open. Its DOM is detached
+// then, which pauses the video, so the rotation rests and resumes on return.
+onDeactivated(() => {
+  clearTimer()
+  clearPlaybackGuard()
+  activeVideo?.pause()
+})
+
+onActivated(() => {
+  const slotToken = slot.value?.token
+  if (!activeVideo || slotToken === undefined) return
+  void activeVideo.play().catch(() => undefined)
+  armPlaybackGuard(slotToken, activeVideo)
+  beginDwell()
 })
 
 onBeforeUnmount(() => {

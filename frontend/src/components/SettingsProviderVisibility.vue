@@ -59,7 +59,7 @@ const toggleAccount = (usage: ProviderUsage) => {
     <template v-for="id in PROVIDERS" :key="id">
       <button
         type="button"
-        class="flex min-h-[3.25rem] items-center gap-2.5 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-3.5 transition-transform duration-[120ms] ease-out touch-manipulation active:scale-[0.98]"
+        class="flex min-h-[3.25rem] items-center gap-2.5 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-3.5 motion-press touch-manipulation"
         :class="settings.enabledProviders[id] ? 'text-ink' : 'text-ink-subtle'"
         role="switch"
         :aria-checked="settings.enabledProviders[id]"
@@ -90,7 +90,7 @@ const toggleAccount = (usage: ProviderUsage) => {
         <li v-for="usage in loginsOf[id]" :key="scopeOf(usage)">
           <button
             type="button"
-            class="flex min-h-[2.75rem] w-full items-center gap-2.5 rounded-[14px] border border-glass-edge bg-glass px-3 text-left transition-transform duration-[120ms] ease-out touch-manipulation active:scale-[0.98]"
+            class="flex min-h-[2.75rem] w-full items-center gap-2.5 rounded-[14px] border border-glass-edge bg-glass px-3 text-left motion-press touch-manipulation"
             :class="isAccountVisible(usage) ? 'text-ink' : 'text-ink-subtle'"
             role="switch"
             :aria-checked="isAccountVisible(usage)"

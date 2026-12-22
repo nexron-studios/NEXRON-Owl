@@ -47,8 +47,10 @@ const { coverSrc } = useCoverAmbient()
     <div class="grid min-h-0 grid-cols-[minmax(0,1fr)_290px] gap-3">
       <div v-if="providers.length" class="grid min-h-0 auto-cols-fr grid-flow-col gap-3" :aria-busy="loading">
         <ProviderCard
-          v-for="provider in providers"
+          v-for="(provider, index) in providers"
           :key="scopeOf(provider)"
+          class="motion-stagger"
+          :style="{ '--stagger-index': index }"
           :provider="provider"
           :tone="accountTones[scopeOf(provider)] ?? 0"
           :backend-down="Boolean(backendError)"

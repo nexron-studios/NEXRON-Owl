@@ -9,7 +9,7 @@ defineProps<{ label: string; hint?: string }>()
        11-px-Checkbox, aber immer eine 56 px hohe Zeile. -->
   <button
     type="button"
-    class="flex min-h-14 w-full items-center justify-between gap-4 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-3.5 py-2.5 text-left transition-[background-color,transform] duration-[120ms] ease-out touch-manipulation active:scale-[0.98] active:bg-glass-strong"
+    class="flex min-h-14 w-full items-center justify-between gap-4 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-3.5 py-2.5 text-left motion-press touch-manipulation active:bg-glass-strong"
     role="switch"
     :aria-checked="model"
     @click="model = !model"
