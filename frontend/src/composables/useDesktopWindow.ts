@@ -22,11 +22,18 @@ const WINDOW_SIZES: Record<WindowSize, { width: number; height: number }> = {
 export const isDesktopShell = (): boolean =>
   typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
+const isPageReload = (): boolean =>
+  performance
+    .getEntriesByType('navigation')
+    .some((entry) => entry instanceof PerformanceNavigationTiming && entry.type === 'reload')
+
 export function useDesktopWindow() {
   const { settings } = useSettings()
 
   const applySize = async (size: WindowSize, isUserChoice: boolean) => {
     if (!isDesktopShell()) return
+    // A reload keeps the window, and with it a size the user dragged by hand.
+    if (!isUserChoice && isPageReload()) return
 
     // Erst laden, wenn wirklich in der Hülle: im Browser gäbe es nichts, womit
     // das Modul reden könnte.

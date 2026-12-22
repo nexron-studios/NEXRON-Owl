@@ -8,6 +8,7 @@ import type { ViewId } from '@/components/AppHeader.vue'
 import { useCoverAmbient } from '@/composables/useCoverAmbient'
 import { useDesktopWindow } from '@/composables/useDesktopWindow'
 import { useMedia } from '@/composables/useMedia'
+import { useReloadOnNewBuild } from '@/composables/useReloadOnNewBuild'
 import { useServiceStatus } from '@/composables/useServiceStatus'
 import { useSettings } from '@/composables/useSettings'
 import { useUsage } from '@/composables/useUsage'
@@ -29,6 +30,7 @@ const media = useMedia()
 const { ambient } = useCoverAmbient()
 
 useDesktopWindow()
+useReloadOnNewBuild()
 
 /**
  * Die Ansicht hängt am URL-Hash, damit der Kiosk-Browser direkt auf einer
