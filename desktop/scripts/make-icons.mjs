@@ -9,11 +9,12 @@ import { basename, join } from 'node:path'
 const SOURCE = '../docs/brand/glyph.svg'
 const TAURI_ICONS = 'src-tauri/icons'
 const CANVAS = 1024
-// The kiosk background (body in frontend/src/assets/main.css).
-const TILE_FILL = '#07090d'
+// NEXRON-Bull's tile colour, so the three tiles match; the kiosk's #07090d read darker.
+const TILE_FILL = '#0e0e0f'
 const TILE_RADIUS = 200
-// The owl is wide and flat; 0.78 of the canvas keeps eyes and beak apart at 16 to 32 px.
-const OWL_SCALE = 0.78
+// The owl is wide and thin, so it covers half the blue of the bull at the same size;
+// 0.9 is as wide as it goes without the wing tips touching the tile edge.
+const OWL_SCALE = 0.9
 
 /** The owl's viewBox and inner markup; fails loudly instead of producing a broken icon. */
 const readOwl = (source) => {
