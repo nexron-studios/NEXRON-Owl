@@ -37,7 +37,7 @@ const date = computed(() =>
       <!-- The clock face has no tabular figures, so every digit gets the width
            of the widest one and the time does not jump each minute. -->
       <template v-for="(part, index) in parts" :key="index">
-        <span v-if="index" class="opacity-50">:</span>
+        <span v-if="index">:</span>
         <span v-for="(digit, slot) in part" :key="slot" class="inline-block w-[0.48em] text-center">{{
           digit
         }}</span>
