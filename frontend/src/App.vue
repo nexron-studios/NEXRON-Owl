@@ -138,12 +138,4 @@ watch(
       </div>
     </div>
   </TooltipProvider>
-
-  <!-- The mascot MP4s sit on black; this turns black into alpha. mix-blend-mode cannot
-       reach through the cards' backdrop-filter, an SVG filter can. -->
-  <svg class="absolute size-0" aria-hidden="true">
-    <filter id="black-to-alpha" color-interpolation-filters="sRGB">
-      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2.2 2.2 2.2 0 -0.08" />
-    </filter>
-  </svg>
 </template>

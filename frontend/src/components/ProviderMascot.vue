@@ -15,6 +15,7 @@ import {
 } from '@/theme/mascot'
 import type { Clip, Mood } from '@/theme/mascot'
 import type { ProviderUsage } from '@/api/types'
+import { blackToAlpha } from '@/utils/blackToAlpha'
 
 const props = defineProps<{
   provider: ProviderUsage
@@ -58,6 +59,12 @@ interface Slot {
 
 const slot = ref<Slot>()
 let token = 0
+
+/**
+ * Black becomes alpha on this canvas, not through a CSS filter on the video:
+ * WebKit (Safari, the macOS app) skips SVG filters on GPU-drawn video.
+ */
+const canvas = ref<HTMLCanvasElement>()
 
 const current = ref<{ mood: Mood; clip: Clip }>()
 let pending: { mood: Mood; clip: Clip; token: number } | undefined
@@ -185,6 +192,25 @@ const armPlaybackGuard = (slotToken: number, video: HTMLVideoElement) => {
   }, PLAYBACK_STALL_MS)
 }
 
+/** Copies each new video frame onto the canvas until another clip takes over. */
+const paint = (video: HTMLVideoElement) => {
+  if (video !== activeVideo || !canvas.value) return
+
+  const target = canvas.value
+  if (target.width !== video.videoWidth) target.width = video.videoWidth
+  if (target.height !== video.videoHeight) target.height = video.videoHeight
+
+  const context = target.getContext('2d', { willReadFrequently: true })
+  if (context && target.width > 0) {
+    context.drawImage(video, 0, 0)
+    const frame = context.getImageData(0, 0, target.width, target.height)
+    blackToAlpha(frame.data)
+    context.putImageData(frame, 0, 0)
+  }
+
+  video.requestVideoFrameCallback(() => paint(video))
+}
+
 /** Das neue Medium ist geladen und übernimmt seine Runde. */
 const onReady = (slotToken: number, event: Event) => {
   if (slot.value?.token !== slotToken || pending?.token !== slotToken) return
@@ -201,6 +227,7 @@ const onReady = (slotToken: number, event: Event) => {
     // `autoplay` reicht normalerweise. Der explizite Aufruf fängt auch
     // Browser ab, die erst nach `canplay` zuverlässig starten.
     void activeVideo.play().catch(() => undefined)
+    paint(activeVideo)
   }
 
   beginDwell()
@@ -278,11 +305,18 @@ onBeforeUnmount(() => {
     <!-- Rein schmückend: Was der Clip andeutet, steht als Abzeichen, Hinweis
          und Zustandswort ohnehin im Text der Kachel. -->
     <div class="absolute inset-0">
+      <!-- The video stays laid out but invisible, it only feeds the canvas. -->
+      <canvas
+        v-if="slot?.clip.kind === 'video'"
+        ref="canvas"
+        class="pointer-events-none absolute inset-0 size-full object-contain [image-rendering:pixelated]"
+        aria-hidden="true"
+      />
       <video
         v-if="slot?.clip.kind === 'video'"
         :key="slot.token"
         :src="slot.clip.src"
-        class="pointer-events-none size-full object-contain [image-rendering:pixelated] black-to-alpha"
+        class="pointer-events-none size-full opacity-0"
         autoplay
         loop
         muted

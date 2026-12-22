@@ -132,13 +132,6 @@ body {
   }
 }
 
-/* The mascot MP4s sit on black. mix-blend-mode does not reach through a
-   backdrop-filter card, so black is turned into alpha by the SVG filter
-   #black-to-alpha that App.vue renders once. */
-@utility black-to-alpha {
-  filter: url(#black-to-alpha);
-}
-
 @keyframes cover-swap {
   from {
     transform: scale(0.97);
