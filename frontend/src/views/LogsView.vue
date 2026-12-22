@@ -29,6 +29,13 @@ const dayOptions = computed(() => [
   { value: 90, label: `90 ${t('unit.dayShort')}` },
 ])
 
+// A failed first load has nothing to show beside the error, so the list takes the row.
+const showsErrorOnly = computed(() => Boolean(error.value) && !summary.value)
+// A new range or grouping keeps the old numbers visible, dimmed, until the new ones land.
+const dimmed = computed(() =>
+  loading.value && summary.value ? 'opacity-55 transition-opacity duration-150' : 'transition-opacity duration-150',
+)
+
 const reload = () => void load(settings.value.logDays, groupBy.value as LogGroupBy)
 
 watch([groupBy, () => settings.value.logDays], reload)
@@ -43,19 +50,16 @@ onMounted(reload)
       <TouchSegmented v-model="settings.logDays" :label="t('logs.range')" :options="dayOptions" />
     </div>
 
-    <LogsStatTiles v-if="summary" :summary />
+    <LogsStatTiles v-if="!showsErrorOnly" :summary :class="dimmed" />
 
-    <!-- Das Raster links in fester Breite, die Aufschlüsselung nimmt den Rest:
-         Die Zellen sind quadratisch und wachsen nicht mit, die Balken
-         profitieren von jedem Pixel mehr. Ohne Kennzahlen (Ladezustand,
-         Fehler) fällt die linke Spalte weg – sonst stünde die Liste in einer
-         23-rem-Rinne neben leerer Fläche. -->
+    <!-- The grid on the left at a fixed width, the breakdown takes the rest:
+         the cells are square and do not grow, the bars gain from every pixel. -->
     <div
       class="grid min-h-0 flex-1 gap-3"
-      :class="summary ? 'grid-cols-[minmax(19rem,23rem)_1fr]' : 'grid-cols-1'"
+      :class="showsErrorOnly ? 'grid-cols-1' : 'grid-cols-[minmax(19rem,23rem)_1fr]'"
     >
-      <LogsRhythmCard v-if="summary" :summary />
-      <LogsProjectList :summary :loading :error />
+      <LogsRhythmCard v-if="!showsErrorOnly" :summary :class="dimmed" />
+      <LogsProjectList :summary :error :class="dimmed" />
     </div>
   </main>
 </template>

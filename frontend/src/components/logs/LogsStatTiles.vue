@@ -16,7 +16,8 @@ import {
   type LucideIcon,
 } from '@lucide/vue'
 
-const { summary } = defineProps<{ summary: LogSummary }>()
+/** Without a summary the row shows skeleton tiles in the same shape. */
+const { summary } = defineProps<{ summary?: LogSummary }>()
 
 const { language, locale, t } = useI18n()
 
@@ -34,7 +35,11 @@ interface Tile {
   hint?: string
 }
 
+/** One skeleton per tile, so the row keeps its shape while the first load runs. */
+const TILE_COUNT = 8
+
 const tiles = computed<Tile[]>(() => {
+  if (!summary) return []
   const data = summary.insights
   const days = summary.days
 
@@ -105,7 +110,18 @@ const tiles = computed<Tile[]>(() => {
 <template>
   <!-- Acht Zahlen als Kachelreihe: acht Balken wären dieselbe Information
        mit mehr Farbe und weniger Ruhe. -->
-  <ul class="grid shrink-0 grid-cols-8 gap-1.5">
+  <ul v-if="!summary" class="grid shrink-0 grid-cols-8 gap-1.5" aria-hidden="true">
+    <li
+      v-for="index in TILE_COUNT"
+      :key="index"
+      class="flex h-[73px] flex-col gap-2 rounded-[var(--radius-inner)] border border-glass-edge bg-glass px-2 pt-2.5"
+    >
+      <span class="skeleton h-2.5 w-3/4" />
+      <span class="skeleton h-4 w-1/2" />
+      <span class="skeleton h-2 w-2/3" />
+    </li>
+  </ul>
+  <ul v-else class="grid shrink-0 animate-in grid-cols-8 gap-1.5 duration-150 fade-in">
     <li
       v-for="tile in tiles"
       :key="tile.key"

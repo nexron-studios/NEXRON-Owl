@@ -5,15 +5,17 @@ import { brandOf } from '@/theme/brands'
 import { modelLabel } from '@/theme/models'
 import { formatCompact, totalOf } from '@/utils/tokens'
 import type { LogSummary } from '@/api/types'
-import { ChartBar, FileSearch, Inbox, LoaderCircle, TriangleAlert } from '@lucide/vue'
+import { ChartBar, FileSearch, Inbox, TriangleAlert } from '@lucide/vue'
 
 const { summary } = defineProps<{
   summary?: LogSummary
-  loading: boolean
   error?: string
 }>()
 
 const { language, locale, t } = useI18n()
+
+/** Rows the skeleton shows while the first summary loads, about one card full. */
+const SKELETON_ROWS = 4
 
 /** Balkenlänge relativ zur größten Gruppe – ein Vergleich, keine Skala. */
 const maxTotal = computed(() =>
@@ -48,15 +50,17 @@ const maxTotal = computed(() =>
       </span>
       {{ error }}
     </p>
-    <p
-      v-else-if="loading && !summary"
-      class="flex items-center justify-center gap-2.5 py-6 text-[13px] font-[500] text-ink-muted"
-    >
-      <span class="grid size-8 shrink-0 place-items-center rounded-[10px] bg-glass-strong">
-        <LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
-      </span>
-      {{ t('logs.loading') }}
-    </p>
+    <p v-else-if="!summary" class="sr-only" role="status">{{ t('logs.loading') }}</p>
+    <ul v-if="!error && !summary" class="grid content-start gap-3" aria-hidden="true">
+      <li v-for="index in SKELETON_ROWS" :key="index" class="flex flex-col gap-1.5">
+        <div class="flex justify-between">
+          <span class="skeleton h-3.5 w-1/3" />
+          <span class="skeleton h-3.5 w-14" />
+        </div>
+        <span class="skeleton h-2 rounded-full" />
+        <span class="skeleton h-2.5 w-1/2" />
+      </li>
+    </ul>
     <p
       v-else-if="summary && !summary.buckets.length"
       class="flex items-center justify-center gap-2.5 py-6 text-[13px] font-[500] text-ink-muted"
@@ -72,7 +76,7 @@ const maxTotal = computed(() =>
          blendet aus, statt hart abgeschnitten zu werden. -->
     <ul
       v-else-if="summary"
-      class="-mr-2 grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain pr-2 pb-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.4rem),transparent)]"
+      class="-mr-2 grid min-h-0 flex-1 animate-in content-start gap-3 overflow-y-auto duration-150 fade-in overscroll-contain pr-2 pb-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.4rem),transparent)]"
     >
       <li v-for="bucket in summary.buckets" :key="`${bucket.provider}-${bucket.key}`">
         <div class="flex items-baseline justify-between gap-3">
