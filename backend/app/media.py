@@ -285,9 +285,10 @@ class MediaService:
                 is_active = bool(session.get_playback_info().is_shuffle_active)
                 await session.try_change_shuffle_active_async(not is_active)
             case "cycle_repeat":
-                if MediaPlaybackAutoRepeatMode is None:
-                    raise HTTPException(status_code=409, detail="Repeat needs winrt-Windows.Media")
-                code = next_repeat_code(_repeat_code(session.get_playback_info()))
+                playback = session.get_playback_info()
+                if MediaPlaybackAutoRepeatMode is None or not playback.controls.is_repeat_enabled:
+                    raise HTTPException(status_code=409, detail="This player offers no repeat")
+                code = next_repeat_code(_repeat_code(playback))
                 await session.try_change_auto_repeat_mode_async(MediaPlaybackAutoRepeatMode(code))
 
 
@@ -300,7 +301,8 @@ def _repeat_of(playback: object) -> RepeatMode | None:
     # Without the wheel, reading the property itself raises.
     if MediaPlaybackAutoRepeatMode is None or not playback.controls.is_repeat_enabled:
         return None
-    return repeat_from_code(_repeat_code(playback))
+    # Some apps allow repeat but leave the mode unset; that is off.
+    return repeat_from_code(_repeat_code(playback)) or "off"
 
 
 def _age(moment: datetime) -> float:
