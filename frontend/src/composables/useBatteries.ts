@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref, shallowRef } from 'vue'
+import { computed, onActivated, onDeactivated, onScopeDispose, ref, shallowRef } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { api } from '@/api/client'
 import type { BatteryResponse } from '@/api/types'
@@ -42,7 +42,13 @@ export const useBatteries = () => {
     }
   }
 
-  useIntervalFn(load, POLL_INTERVAL_MS, { immediateCallback: true })
+  const { pause, resume, isActive } = useIntervalFn(load, POLL_INTERVAL_MS, { immediateCallback: true })
+  // The dashboard stays alive behind other views: no polling while it is hidden,
+  // a fresh value the moment it is shown again.
+  onDeactivated(pause)
+  onActivated(() => {
+    if (!isActive.value) resume()
+  })
   onScopeDispose(() => controller?.abort())
 
   return { batteries, state }

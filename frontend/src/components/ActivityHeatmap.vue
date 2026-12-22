@@ -17,7 +17,7 @@ const weekdays = computed(() => {
 })
 
 const hourTicks = computed(() => {
-  const format = new Intl.DateTimeFormat(locale.value, { hour: 'numeric' })
+  const format = new Intl.DateTimeFormat(locale.value, { hour: 'numeric', hourCycle: 'h23' })
   return HOUR_TICKS.map((hour) => ({ hour, label: format.format(dayAt(0, hour)) }))
 })
 /** Nur jede zweite Zeile wird beschriftet – sieben Kürzel wären eine Wand. */

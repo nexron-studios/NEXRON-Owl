@@ -60,7 +60,7 @@ onActivated(reload)
       :class="showsErrorOnly ? 'grid-cols-1' : 'grid-cols-[minmax(19rem,23rem)_1fr]'"
     >
       <LogsRhythmCard v-if="!showsErrorOnly" :summary :class="dimmed" />
-      <LogsProjectList :summary :error :class="dimmed" @retry="reload" />
+      <LogsProjectList :summary :error :loading :class="dimmed" @retry="reload" />
     </div>
   </main>
 </template>

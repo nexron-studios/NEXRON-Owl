@@ -10,6 +10,7 @@ import { ChartBar, FileSearch, Inbox, RotateCcw, TriangleAlert } from '@lucide/v
 const { summary } = defineProps<{
   summary?: LogSummary
   error?: string
+  loading?: boolean
 }>()
 
 defineEmits<{ retry: [] }>()
@@ -58,10 +59,12 @@ const maxTotal = computed(() =>
       <p class="max-w-80 text-[12px] font-[500] text-ink-muted">{{ error }}</p>
       <button
         type="button"
-        class="motion-press mt-2 flex min-h-11 items-center gap-2 rounded-full bg-glass-strong px-4 text-[13px] font-[600] text-ink touch-manipulation"
+        class="motion-press mt-2 flex min-h-11 items-center gap-2 rounded-full bg-glass-strong px-4 text-[13px] font-[600] text-ink touch-manipulation disabled:opacity-55"
+        :disabled="loading"
+        :aria-busy="loading"
         @click="$emit('retry')"
       >
-        <RotateCcw class="size-4" aria-hidden="true" />
+        <RotateCcw class="size-4" :class="{ 'animate-spin': loading }" aria-hidden="true" />
         {{ t('logs.retry') }}
       </button>
     </div>

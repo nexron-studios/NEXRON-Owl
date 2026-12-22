@@ -8,6 +8,8 @@ const props = defineProps<TooltipTriggerProps>()
 
 const touch = inject(tooltipTouchKey)
 let wasOpenAtPress = false
+// WebKit sends click as a plain MouseEvent, so the pointer type is taken from pointerdown.
+let isTouchPress = false
 
 // A tap toggles the tooltip of an info trigger. Buttons and links are left
 // alone: their tap is their action, and a label popping up on it is noise.
@@ -16,12 +18,14 @@ const isTouchOnInfo = (event: PointerEvent) =>
   !(event.currentTarget instanceof Element && event.currentTarget.closest("button, a"))
 
 const handlePointerDown = (event: PointerEvent) => {
-  if (!touch || !isTouchOnInfo(event)) return
+  isTouchPress = Boolean(touch) && isTouchOnInfo(event)
+  if (!touch || !isTouchPress) return
   wasOpenAtPress = touch.isOpen.value
 }
 
-const handleClick = (event: MouseEvent) => {
-  if (!touch || !(event instanceof PointerEvent) || !isTouchOnInfo(event)) return
+const handleClick = () => {
+  if (!touch || !isTouchPress) return
+  isTouchPress = false
   // Reka closes the tooltip on click; the toggle has to land after that.
   window.setTimeout(() => {
     touch.isOpenedByTouch.value = !wasOpenAtPress

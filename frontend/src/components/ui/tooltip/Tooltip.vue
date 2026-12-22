@@ -10,8 +10,16 @@ const emits = defineEmits<TooltipRootEmits>()
 const forwarded = useForwardPropsEmits(props, emits)
 
 // Owned here so a tap on the trigger can open it (see TooltipTrigger).
-const isOpen = ref(false)
+const isOpen = ref(props.open ?? props.defaultOpen ?? false)
 const isOpenedByTouch = ref(false)
+
+// A controlled tooltip still follows its consumer.
+watch(
+  () => props.open,
+  (open) => {
+    if (open !== undefined) isOpen.value = open
+  },
+)
 
 watch(isOpen, (open) => {
   if (!open) isOpenedByTouch.value = false

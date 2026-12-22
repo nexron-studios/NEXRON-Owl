@@ -94,6 +94,8 @@ const clearPlaybackGuard = () => {
 const WATCHDOG_MS = 8_000
 const PLAYBACK_STALL_MS = 5_000
 
+let isActive = true
+
 const show = (mood: Mood, clip: Clip) => {
   clearTimer()
   clearGuard()
@@ -117,6 +119,8 @@ const show = (mood: Mood, clip: Clip) => {
 
 /** Würfelt die nächste Laune, oder bleibt bei der erzwungenen. */
 const advance = (into?: Mood) => {
+  // Hidden behind another view: nothing advances until the dashboard returns.
+  if (!isActive) return
   if (fixedClip.value) {
     show('offline', fixedClip.value)
     return
@@ -243,14 +247,24 @@ onMounted(() => {
 // The dashboard is kept alive while another view is open. Its DOM is detached
 // then, which pauses the video, so the rotation rests and resumes on return.
 onDeactivated(() => {
+  isActive = false
   clearTimer()
+  clearGuard()
   clearPlaybackGuard()
   activeVideo?.pause()
 })
 
 onActivated(() => {
+  // Vue also calls this right after the first mount; only a real return resumes.
+  if (isActive) return
+  isActive = true
+  clearTimer()
   const slotToken = slot.value?.token
-  if (!activeVideo || slotToken === undefined) return
+  // A clip that was still loading when the view left is dropped: start a fresh round.
+  if (!activeVideo || slotToken === undefined || pending) {
+    if (!reduceMotion.value) advance(forced.value)
+    return
+  }
   void activeVideo.play().catch(() => undefined)
   armPlaybackGuard(slotToken, activeVideo)
   beginDwell()

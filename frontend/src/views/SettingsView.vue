@@ -74,8 +74,8 @@ const intervals = computed(() =>
   })),
 )
 
-/** Distance between two nav items: h-14 plus gap-2, the step the marker slides per item. */
-const NAV_STEP_PX = 64
+/** Distance between two nav items: h-14 plus gap-2, so the marker follows the root font size. */
+const NAV_STEP = '(3.5rem + 0.5rem)'
 const sectionIndex = computed(() => sections.value.findIndex((entry) => entry.id === section.value))
 // The content enters from the side the marker travels to, so up and down read as one axis.
 const enterFrom = ref<'slide-in-from-bottom-2' | 'slide-in-from-top-2'>('slide-in-from-bottom-2')
@@ -168,7 +168,7 @@ const facts = computed(() => {
     <nav class="relative flex flex-col gap-2" :aria-label="t('settings.aria')">
       <span
         class="absolute inset-x-0 top-0 h-14 rounded-[var(--radius-inner)] bg-glass-strong shadow-[inset_0_1px_0_var(--color-glass-shine)] transition-transform duration-[250ms] ease-out-quart"
-        :style="{ transform: `translateY(${sectionIndex * NAV_STEP_PX}px)` }"
+        :style="{ transform: `translateY(calc(${sectionIndex} * ${NAV_STEP}))` }"
         aria-hidden="true"
       />
       <button
