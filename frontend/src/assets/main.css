@@ -124,6 +124,11 @@ body {
   .glass {
     corner-shape: squircle;
   }
+
+  /* Pills stay round: a squircle turns a full radius into a rounded square. */
+  .glass.rounded-full\! {
+    corner-shape: round;
+  }
 }
 
 /* The mascot MP4s sit on black. mix-blend-mode does not reach through a
