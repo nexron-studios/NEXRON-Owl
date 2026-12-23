@@ -2,8 +2,8 @@
   "name": "Owl",
   "tagline": "Your Claude Code quota, the PC and the music, on one small screen",
   "glyph": "glyph.svg",
-  "brand": "#bfe3ff",
-  "brand_light": "#3d87c9",
+  "brand": "#9fa9ff",
+  "brand_light": "#484ad7",
   "pattern": "dots",
   "out": "."
 }
