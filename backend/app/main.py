@@ -117,6 +117,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if (dist / "assets").is_dir():
             app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
+        # Before the catch-all, which would answer with index.html.
+        @app.get("/favicon.svg", include_in_schema=False)
+        async def serve_favicon() -> FileResponse:
+            return FileResponse(dist / "favicon.svg", media_type="image/svg+xml")
+
         @app.get("/{_path:path}", include_in_schema=False)
         async def serve_spa(_path: str) -> FileResponse:
             # Der Einstiegspunkt verweist auf gehashte Bundles und darf deshalb
