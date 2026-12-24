@@ -14,11 +14,11 @@
     </header>
 
     <div class="mt-4 grid min-h-0 flex-1 grid-cols-[1fr_auto] gap-1.5">
-      <div class="flex min-w-0 flex-col justify-between gap-3">
-        <span class="skeleton h-11 w-[110px]" />
+      <div class="flex min-w-0 flex-col justify-between gap-2.5">
+        <span class="skeleton h-9 w-[88px]" />
         <div class="grid gap-[9px]">
           <span v-for="index in 2" :key="index" class="grid gap-[5px]">
-            <span class="skeleton h-3 w-32" />
+            <span class="skeleton h-5 w-32" />
             <span class="skeleton h-2 rounded-full" />
           </span>
         </div>

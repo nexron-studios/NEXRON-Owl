@@ -118,7 +118,7 @@ const messageText = computed(() => {
 
 <template>
   <article
-    class="glass relative isolate flex h-full min-h-0 min-w-0 flex-col overflow-hidden px-[18px] pt-4 pb-3.5 font-[400] text-ink"
+    class="glass @container relative isolate flex h-full min-h-0 min-w-0 flex-col overflow-hidden px-[18px] pt-4 pb-3.5 font-[400] text-ink"
     :style="toneStyle"
   >
     <span
@@ -158,17 +158,17 @@ const messageText = computed(() => {
     <div class="mt-4 grid min-h-0 flex-1 grid-cols-[1fr_auto] gap-1.5">
       <div
         v-if="primary"
-        class="flex min-w-0 flex-col justify-between gap-3"
+        class="flex min-w-0 flex-col justify-between gap-2.5"
         :class="{ 'opacity-75': isHeld }"
       >
         <!-- Die Knappheit färbt Zahl und Wort; jeder Balken sagt sie
              Screenreadern zusätzlich als Text. -->
         <p class="flex items-baseline gap-2">
           <span
-            class="text-[52px] leading-[0.95] font-[650] tracking-[-0.05em] tabular-nums"
+            class="text-[40px] leading-[0.95] font-[650] tracking-[-0.05em] tabular-nums"
             :class="FIGURE_CLASS[severity]"
             >{{ remaining
-            }}<small class="ml-0.5 text-[22px] font-[500] tracking-normal text-ink-muted"
+            }}<small class="ml-0.5 text-[18px] font-[500] tracking-normal text-ink-muted"
               >%</small
             ></span
           >
@@ -214,8 +214,9 @@ const messageText = computed(() => {
         <p class="text-[12px] leading-[1.45] text-ink-muted">{{ messageText }}</p>
       </div>
 
-      <!-- Rein schmückend: Was der Clip andeutet, steht ohnehin als Text da. -->
-      <div class="-mt-2.5 -mr-2.5 -mb-2 size-[104px] shrink-0 self-end">
+      <!-- Rein schmückend: Was der Clip andeutet, steht ohnehin als Text da.
+           Auf schmalen Kacheln (drei Logins) weicht er den Reset-Zeiten. -->
+      <div class="-mt-2.5 -mr-2.5 -mb-2 hidden size-[104px] shrink-0 self-end @2xs:block">
         <ProviderMascot
           :provider="provider"
           :backend-down="backendDown"

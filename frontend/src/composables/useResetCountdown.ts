@@ -1,6 +1,7 @@
 import { computed, toValue } from 'vue'
 import { useNow } from '@vueuse/core'
 import { useI18n } from '@/composables/useI18n'
+import { countdownParts } from '@/utils/countdown'
 import type { MaybeRefOrGetter } from 'vue'
 
 /**
@@ -26,20 +27,12 @@ export function useResetCountdown(
     return target.value.getTime() - now.value.getTime()
   })
 
-  /** Kompakte Anzeige, z. B. `2:18 Std.` oder `3 T 5 Std.` */
+  /** Kompakte Anzeige, z. B. `2:18 Std.` oder `3 T 5 Std.`, Zahl und Einheit getrennt */
   const countdown = computed(() => {
     const difference = remainingMs.value
-    if (difference === undefined) return '–'
-    if (difference <= 0) return t('unit.now')
-
-    const totalMinutes = Math.ceil(difference / 60_000)
-    const days = Math.floor(totalMinutes / 1_440)
-    const hours = Math.floor((totalMinutes % 1_440) / 60)
-    const minutes = totalMinutes % 60
-
-    if (days > 0) return `${days} ${t('unit.dayShort')} ${hours} ${t('unit.hourShort')}`
-    if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')} ${t('unit.hourShort')}`
-    return `${minutes} ${t('unit.minuteShort')}`
+    if (difference === undefined) return [{ value: '–', unit: '' }]
+    if (difference <= 0) return [{ value: t('unit.now'), unit: '' }]
+    return countdownParts(difference).map(({ value, unit }) => ({ value, unit: t(`unit.${unit}Short`) }))
   })
 
   const resetDate = computed(() =>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { RotateCcw } from "@lucide/vue";
 import { severityOf } from "@/theme/brands";
 import { useI18n } from "@/composables/useI18n";
 import { useResetCountdown } from "@/composables/useResetCountdown";
@@ -29,23 +30,29 @@ const severity = computed(() => severityOf(value.value));
 
 // Claude liefert für ein unberührtes Fenster keinen Reset: Es startet erst
 // mit der nächsten Nachricht.
-const resetText = computed(() =>
-  !resetsAt && remaining >= 100
-    ? t("provider.resetIdle")
-    : t("provider.resetIn", { time: countdown.value }),
-);
+const isIdle = computed(() => !resetsAt && remaining >= 100);
 const ariaValue = computed(() => t("provider.freeAria", { value: value.value }));
 </script>
 
 <template>
   <div>
     <div
-      class="mb-[5px] flex justify-between gap-2 text-[12px] font-[400] whitespace-nowrap text-ink-muted tabular-nums"
+      class="mb-[5px] flex items-baseline justify-between gap-2 text-[12px] font-[400] whitespace-nowrap text-ink-muted tabular-nums"
     >
       <Tooltip>
         <TooltipTrigger as-child>
-          <span class="min-w-0 truncate" tabindex="0">
-            <b class="font-[600] text-ink">{{ label }}</b> · {{ resetText }}
+          <span class="flex min-w-0 items-baseline gap-1.5" tabindex="0">
+            <span class="truncate">{{ label }}</span>
+            <span v-if="isIdle" class="shrink-0">{{ t("provider.resetIdle") }}</span>
+            <template v-else>
+              <RotateCcw class="size-3 shrink-0 self-center" aria-hidden="true" />
+              <span class="sr-only">{{ t("provider.reset") }}</span>
+              <b class="shrink-0 text-[18px] leading-[20px] font-[650] text-ink">
+                <template v-for="part in countdown" :key="part.unit">
+                  {{ part.value }} <small class="text-[12px] font-[500]">{{ part.unit }}</small>{{ " " }}
+                </template>
+              </b>
+            </template>
           </span>
         </TooltipTrigger>
         <TooltipContent side="top">{{
